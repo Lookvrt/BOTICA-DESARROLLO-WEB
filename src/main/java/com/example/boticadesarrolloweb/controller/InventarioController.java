@@ -3,14 +3,19 @@ package com.example.boticadesarrolloweb.controller;
 import com.example.boticadesarrolloweb.entity.CategoriaEntity;
 import com.example.boticadesarrolloweb.entity.LoteEntity;
 import com.example.boticadesarrolloweb.entity.ProductoEntity;
+import com.example.boticadesarrolloweb.entity.UsuarioEntity;
+import com.example.boticadesarrolloweb.enums.MotivoBaja;
 import com.example.boticadesarrolloweb.model.InventarioItemDto;
 import com.example.boticadesarrolloweb.service.CategoriaService;
 import com.example.boticadesarrolloweb.service.LoteService;
 import com.example.boticadesarrolloweb.service.ProductoService;
+import com.example.boticadesarrolloweb.service.UsuarioService;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -32,6 +37,7 @@ public class InventarioController {
     private final ProductoService productoService;
     private final CategoriaService categoriaService;
     private final LoteService loteService;
+    private final UsuarioService usuarioService;
 
     // ─────────────────────────────────────────────────────────────
     // [1] Listado principal de Inventario con filtros y métricas
@@ -260,11 +266,22 @@ public class InventarioController {
     // Dar de baja un lote vencido (deja su stock en 0 y se conserva como historial)
     // ─────────────────────────────────────────────────────────────
     @PostMapping("/lote/baja/{id}")
-    public String darDeBajaLote(@PathVariable("id") Integer idLote, RedirectAttributes redirectAttributes) {
+    public String darDeBajaLote(@PathVariable("id") Integer idLote,
+                                @RequestParam("cantidad") Integer cantidad,
+                                @RequestParam("motivo") String motivo,
+                                HttpSession session, Authentication authentication,
+                                RedirectAttributes redirectAttributes) {
         try {
-            LoteEntity lote = loteService.darDeBajaVencido(idLote);
+            MotivoBaja motivoBaja;
+            try {
+                motivoBaja = MotivoBaja.valueOf(motivo);
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("El motivo de la baja no es válido.");
+            }
+            LoteEntity lote = loteService.darDeBaja(idLote, cantidad, motivoBaja, resolverIdUsuario(session, authentication));
             redirectAttributes.addFlashAttribute("mensajeExito",
-                    "Lote " + lote.getNumeroLote() + " dado de baja: ya no cuenta como inventario.");
+                    "Baja registrada: " + cantidad + (cantidad == 1 ? " unidad" : " unidades") + " del lote "
+                            + lote.getNumeroLote() + " (" + motivoBaja.getDescripcion() + ").");
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("mensajeError", "No se pudo dar de baja el lote: " + e.getMessage());
         } catch (Exception e) {
@@ -272,6 +289,20 @@ public class InventarioController {
             redirectAttributes.addFlashAttribute("mensajeError", "No se pudo dar de baja el lote.");
         }
         return "redirect:/inventario";
+    }
+
+    /** Usuario que realiza la acción: el de la sesión (nunca un valor enviado por el formulario). */
+    private Integer resolverIdUsuario(HttpSession session, Authentication authentication) {
+        if (session.getAttribute("usuario_autenticado_id") instanceof Integer id) {
+            return id;
+        }
+        if (authentication != null) {
+            return usuarioService.buscarPorUsuario(authentication.getName())
+                    .or(() -> usuarioService.buscarPorEmail(authentication.getName()))
+                    .map(UsuarioEntity::getIdUsuario)
+                    .orElseThrow(() -> new IllegalArgumentException("No se pudo identificar al usuario de la sesión."));
+        }
+        throw new IllegalArgumentException("No se pudo identificar al usuario de la sesión.");
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -282,6 +313,7 @@ public class InventarioController {
     public ResponseEntity<?> obtenerLotesJson(@PathVariable("id") Integer id) {
         List<LoteEntity> lotes = loteService.listarPorProducto(id);
         LocalDate hoy = LocalDate.now();
+        Map<Integer, Integer> bajas = loteService.bajasPorLote(lotes.stream().map(LoteEntity::getIdLote).toList());
         List<Map<String, Object>> lotesDto = lotes.stream().map(l -> {
             Map<String, Object> item = new HashMap<>();
             item.put("idLote", l.getIdLote());
@@ -291,6 +323,7 @@ public class InventarioController {
             item.put("cantidadInicial", l.getCantidadInicial());
             item.put("stockActual", l.getStockActual());
             item.put("precioCompra", l.getPrecioCompra());
+            item.put("unidadesBaja", bajas.getOrDefault(l.getIdLote(), 0));
             // El vencimiento lo calcula el servidor (zona horaria de Lima), no el navegador
             item.put("vencido", l.getFechaVencimiento() != null && l.getFechaVencimiento().isBefore(hoy));
             item.put("diasParaVencer", l.getFechaVencimiento() != null

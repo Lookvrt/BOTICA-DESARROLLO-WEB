@@ -29,6 +29,7 @@ public class CompraService {
     private final LoteRepository loteRepository;
     private final AlertaService alertaService;
     private final BloqueoService bloqueoService;
+    private final BajaLoteRepository bajaLoteRepository;
 
     public CompraService(
             CompraRepository compraRepository,
@@ -39,7 +40,8 @@ public class CompraService {
             ProductoRepository productoRepository,
             LoteRepository loteRepository,
             AlertaService alertaService,
-            BloqueoService bloqueoService) {
+            BloqueoService bloqueoService,
+            BajaLoteRepository bajaLoteRepository) {
         this.compraRepository = compraRepository;
         this.detalleCompraRepository = detalleCompraRepository;
         this.detalleVentaRepository = detalleVentaRepository;
@@ -49,6 +51,7 @@ public class CompraService {
         this.loteRepository = loteRepository;
         this.alertaService = alertaService;
         this.bloqueoService = bloqueoService;
+        this.bajaLoteRepository = bajaLoteRepository;
     }
 
     /** Error de validación de negocio cuyo mensaje se muestra al usuario. */
@@ -290,8 +293,27 @@ public class CompraService {
                 .build();
     }
 
+    /** Unidades que ya salieron del lote (por venta o por baja). Es lo que se descuenta al editar la compra. */
     private int vendidas(LoteEntity lote) {
         return Math.max(0, lote.getCantidadInicial() - lote.getStockActual());
+    }
+
+    /** Texto exacto de lo que salió de un lote, p. ej. "3 unidades vendidas y 2 dadas de baja". */
+    private String salidasDelLote(LoteEntity lote) {
+        int vendidas = detalleVentaRepository.sumCantidadVendidaByLote(lote.getIdLote());
+        int bajas = bajaLoteRepository.sumCantidadByLote(lote.getIdLote());
+        List<String> partes = new ArrayList<>();
+        if (vendidas > 0) {
+            partes.add(vendidas + (vendidas == 1 ? " unidad vendida" : " unidades vendidas"));
+        }
+        if (bajas > 0) {
+            partes.add(bajas + (bajas == 1 ? " unidad dada de baja" : " unidades dadas de baja"));
+        }
+        if (partes.isEmpty()) {
+            int salidas = vendidas(lote);
+            return salidas + (salidas == 1 ? " unidad" : " unidades");
+        }
+        return String.join(" y ", partes);
     }
 
     /**
@@ -343,7 +365,7 @@ public class CompraService {
             LoteEntity lote = d.getLote();
             if (vendidas(lote) > 0) {
                 throw new CompraException("No se puede quitar \"" + d.getProducto().getNombre()
-                        + "\": ya se vendieron " + vendidas(lote) + " unidades del lote " + lote.getNumeroLote() + ".");
+                        + "\": del lote " + lote.getNumeroLote() + " ya salieron " + salidasDelLote(lote) + ".");
             }
             detalleCompraRepository.delete(d);
             if (detalleVentaRepository.existsByLoteIdLote(lote.getIdLote())) {
@@ -378,7 +400,7 @@ public class CompraService {
             int vendidas = vendidas(lote);
             if (d.getCantidad() < vendidas) {
                 throw new CompraException("La cantidad de \"" + producto.getNombre() + "\" no puede ser menor a "
-                        + vendidas + " (unidades ya vendidas de este lote).");
+                        + vendidas + ": del lote " + lote.getNumeroLote() + " ya salieron " + salidasDelLote(lote) + ".");
             }
             if (!d.getFechaVencimiento().equals(lote.getFechaVencimiento()) && !d.getFechaVencimiento().isAfter(hoy)) {
                 throw new CompraException("La fecha de vencimiento de \"" + producto.getNombre() + "\" debe ser posterior a hoy.");
@@ -457,8 +479,8 @@ public class CompraService {
         for (DetalleCompraEntity d : detalles) {
             LoteEntity lote = d.getLote();
             if (lote.getStockActual() < d.getCantidad()) {
-                throw new IllegalStateException("ya se vendieron unidades del lote " + lote.getNumeroLote()
-                        + " (" + d.getProducto().getNombre() + ").");
+                throw new IllegalStateException("del lote " + lote.getNumeroLote() + " (" + d.getProducto().getNombre()
+                        + ") ya salieron " + salidasDelLote(lote) + ".");
             }
         }
         for (DetalleCompraEntity d : detalles) {

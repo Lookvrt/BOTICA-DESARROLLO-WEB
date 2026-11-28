@@ -144,30 +144,77 @@ function renderLotes() {
         return;
     }
 
-    tbody.innerHTML = visibles.map(l => {
-        // Un lote vencido con stock se puede dar de baja (la bandera "vencido" la calcula el servidor)
-        const accion = (l.vencido && l.stockActual > 0)
-            ? '<button type="button" class="btn btn-sm btn-outline-danger" onclick="darDeBajaLote(' + l.idLote + ')">' +
-            '<i class="bi bi-trash"></i> Dar de baja</button>'
-            : '';
-        return `
-                <tr class="${l.stockActual <= 0 ? 'text-muted' : ''}">
-                    <td class="fw-bold">${escapar(l.numeroLote) || '-'}</td>
-                    <td class="text-muted small">${l.fechaFabricacion || '-'}</td>
-                    <td class="fw-semibold">${l.fechaVencimiento || '-'}</td>
-                    <td class="text-center fw-bold fs-6">${l.stockActual}</td>
-                    <td class="text-end">S/. ${(l.precioCompra || 0).toFixed(2)}</td>
-                    <td class="text-center">${estadoLote(l)}</td>
-                    <td class="text-center">${accion}</td>
-                </tr>`;
-    }).join('');
+    // Cada lote con stock lleva debajo un panel de baja, oculto hasta pulsar "Dar de baja"
+    tbody.innerHTML = visibles.map(l => filaLote(l) + (l.stockActual > 0 ? filaBaja(l) : '')).join('');
 }
 
-// Dar de baja un lote vencido: el stock queda en 0 y el lote se conserva como historial
-function darDeBajaLote(idLote) {
-    if (!confirm('¿Dar de baja este lote vencido? Su stock quedará en 0 y dejará de contar como inventario.')) {
+function filaLote(l) {
+    const accion = l.stockActual > 0
+        ? '<button type="button" class="btn btn-sm btn-outline-danger" onclick="toggleBaja(' + l.idLote + ')">' +
+        '<i class="bi bi-box-arrow-down"></i> Dar de baja</button>'
+        : '';
+    const bajaInfo = l.unidadesBaja > 0
+        ? '<div class="small text-muted fw-normal">' + l.unidadesBaja + ' dadas de baja</div>'
+        : '';
+    return `
+        <tr class="${l.stockActual <= 0 ? 'text-muted' : ''}">
+            <td class="fw-bold">${escapar(l.numeroLote) || '-'}</td>
+            <td class="text-muted small">${l.fechaFabricacion || '-'}</td>
+            <td class="fw-semibold">${l.fechaVencimiento || '-'}</td>
+            <td class="text-center fw-bold fs-6">${l.stockActual}${bajaInfo}</td>
+            <td class="text-end">S/. ${(l.precioCompra || 0).toFixed(2)}</td>
+            <td class="text-center">${estadoLote(l)}</td>
+            <td class="text-center">${accion}</td>
+        </tr>`;
+}
+
+// Panel de confirmación de la baja: cantidad (parcial o total) y motivo
+function filaBaja(l) {
+    // "Vencido" solo se ofrece en lotes vencidos (el servidor también lo valida)
+    const opcionVencido = l.vencido ? '<option value="VENCIDO" selected>Vencido</option>' : '';
+    const opcionDanado = '<option value="DANADO"' + (l.vencido ? '' : ' selected') + '>Dañado</option>';
+    return `
+        <tr id="filaBaja-${l.idLote}" class="d-none bg-light">
+            <td colspan="7">
+                <div class="d-flex flex-wrap align-items-end gap-3">
+                    <div>
+                        <label class="form-label small fw-semibold mb-1" for="bajaCant-${l.idLote}">Unidades a retirar</label>
+                        <input type="number" id="bajaCant-${l.idLote}" class="form-control form-control-sm" style="width: 110px;"
+                               min="1" max="${l.stockActual}" value="${l.stockActual}">
+                        <div class="form-text">Máximo ${l.stockActual}</div>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold mb-1" for="bajaMotivo-${l.idLote}">Motivo</label>
+                        <select id="bajaMotivo-${l.idLote}" class="form-select form-select-sm" style="width: 150px;">
+                            ${opcionVencido}${opcionDanado}<option value="OTRO">Otro</option>
+                        </select>
+                    </div>
+                    <div class="ms-auto d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-light border" onclick="toggleBaja(${l.idLote})">Cancelar</button>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="confirmarBaja(${l.idLote}, ${l.stockActual})">
+                            <i class="bi bi-check2-circle"></i> Confirmar baja
+                        </button>
+                    </div>
+                </div>
+                <div class="small text-danger mt-2 d-none" id="bajaError-${l.idLote}"></div>
+            </td>
+        </tr>`;
+}
+
+function toggleBaja(idLote) {
+    document.getElementById('filaBaja-' + idLote).classList.toggle('d-none');
+}
+
+function confirmarBaja(idLote, stock) {
+    const cantidad = parseInt(document.getElementById('bajaCant-' + idLote).value, 10);
+    const error = document.getElementById('bajaError-' + idLote);
+    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > stock) {
+        error.textContent = 'Ingresa una cantidad entre 1 y ' + stock + '.';
+        error.classList.remove('d-none');
         return;
     }
+    document.getElementById('bajaCantidad').value = cantidad;
+    document.getElementById('bajaMotivo').value = document.getElementById('bajaMotivo-' + idLote).value;
     const form = document.getElementById('formBajaLote');
     form.action = '/inventario/lote/baja/' + idLote;
     form.submit();

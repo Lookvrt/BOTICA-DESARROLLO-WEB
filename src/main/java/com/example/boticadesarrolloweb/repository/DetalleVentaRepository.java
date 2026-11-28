@@ -13,4 +13,9 @@ public interface DetalleVentaRepository extends JpaRepository<DetalleVentaEntity
 
     @Query("SELECT d FROM DetalleVentaEntity d JOIN FETCH d.lote JOIN FETCH d.producto WHERE d.venta.idVenta = :idVenta ORDER BY d.idDetalleVenta")
     List<DetalleVentaEntity> findByVentaConLote(@Param("idVenta") Integer idVenta);
+
+    /** Unidades realmente vendidas de un lote (sin contar las ventas anuladas). */
+    @Query("SELECT COALESCE(SUM(d.cantidad), 0) FROM DetalleVentaEntity d " +
+            "WHERE d.lote.idLote = :idLote AND d.venta.estado = com.example.boticadesarrolloweb.enums.EstadoVenta.REGISTRADA")
+    int sumCantidadVendidaByLote(@Param("idLote") Integer idLote);
 }

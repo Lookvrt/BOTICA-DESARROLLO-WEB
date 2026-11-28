@@ -1,14 +1,22 @@
 package com.example.boticadesarrolloweb.service;
 
+import com.example.boticadesarrolloweb.entity.BajaLoteEntity;
 import com.example.boticadesarrolloweb.entity.LoteEntity;
+import com.example.boticadesarrolloweb.entity.UsuarioEntity;
+import com.example.boticadesarrolloweb.enums.MotivoBaja;
+import com.example.boticadesarrolloweb.repository.BajaLoteRepository;
 import com.example.boticadesarrolloweb.repository.LoteRepository;
+import com.example.boticadesarrolloweb.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Slf4j
@@ -18,6 +26,8 @@ public class LoteService {
 
     private final LoteRepository loteRepository;
     private final BloqueoService bloqueoService;
+    private final BajaLoteRepository bajaLoteRepository;
+    private final UsuarioRepository usuarioRepository;
 
     public List<LoteEntity> listarPorProducto(Integer idProducto) {
         return loteRepository.findByProductoIdProductoOrderByFechaVencimientoAsc(idProducto);
@@ -47,27 +57,54 @@ public class LoteService {
     }
 
     /**
-     * Da de baja un lote vencido: deja su stock en 0 y el lote queda como historial (no se borra, porque las
-     * compras y ventas que lo usaron lo referencian). Un lote sin stock ya no cuenta en ninguna parte y la
-     * pantalla de lotes lo oculta por defecto.
+     * Retira unidades de un lote del inventario (total o parcial) y deja constancia: motivo, cantidad,
+     * fecha y usuario. El lote NO se borra: las compras y ventas que lo usaron lo siguen referenciando.
+     * Un lote sin stock ya no cuenta en ninguna parte y la pantalla de lotes lo oculta por defecto.
+     *
+     * @throws IllegalArgumentException si los datos no son válidos (mensaje apto para el usuario)
      */
     @Transactional
-    public LoteEntity darDeBajaVencido(Integer idLote) {
+    public LoteEntity darDeBaja(Integer idLote, Integer cantidad, MotivoBaja motivo, Integer idUsuario) {
+        if (motivo == null) {
+            throw new IllegalArgumentException("Indica el motivo de la baja.");
+        }
+        if (cantidad == null || cantidad < 1) {
+            throw new IllegalArgumentException("La cantidad a dar de baja debe ser al menos 1.");
+        }
         LoteEntity lote = loteRepository.findById(idLote)
                 .orElseThrow(() -> new IllegalArgumentException("El lote no existe."));
         bloqueoService.bloquear(lote);
 
-        if (!lote.getFechaVencimiento().isBefore(LocalDate.now())) {
-            throw new IllegalArgumentException("Solo se pueden dar de baja lotes vencidos.");
-        }
-        int unidades = lote.getStockActual() != null ? lote.getStockActual() : 0;
-        if (unidades == 0) {
+        int stock = lote.getStockActual() != null ? lote.getStockActual() : 0;
+        if (stock == 0) {
             throw new IllegalArgumentException("El lote ya no tiene stock.");
         }
-        lote.setStockActual(0);
-        log.info("Lote {} (id {}) dado de baja por vencimiento: {} unidades retiradas del inventario.",
-                lote.getNumeroLote(), lote.getIdLote(), unidades);
+        if (cantidad > stock) {
+            throw new IllegalArgumentException("Solo quedan " + stock + " unidades en el lote.");
+        }
+        if (motivo == MotivoBaja.VENCIDO && !lote.getFechaVencimiento().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("El motivo \"Vencido\" solo aplica a lotes vencidos.");
+        }
+        UsuarioEntity usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new IllegalArgumentException("No se pudo identificar al usuario de la sesión."));
+
+        lote.setStockActual(stock - cantidad);
+        bajaLoteRepository.save(BajaLoteEntity.builder()
+                .lote(lote)
+                .cantidad(cantidad)
+                .motivo(motivo)
+                .fecha(LocalDateTime.now(VentaService.ZONA_LIMA))
+                .usuario(usuario)
+                .build());
+
+        log.info("Baja de lote {} (id {}): {} unidades por {} registrada por '{}'.",
+                lote.getNumeroLote(), lote.getIdLote(), cantidad, motivo, usuario.getUsuario());
         return lote;
+    }
+
+    /** Unidades dadas de baja por lote (para mostrarlas en la pantalla de lotes). */
+    public Map<Integer, Integer> bajasPorLote(Collection<Integer> idsLote) {
+        return bajaLoteRepository.bajasPorLote(idsLote);
     }
 
     public List<LoteEntity> listarProximosAVencer(int dias) {

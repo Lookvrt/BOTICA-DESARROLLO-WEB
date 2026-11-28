@@ -600,6 +600,8 @@
 
 <form id="formBajaLote" method="post" class="d-none">
     <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+    <input type="hidden" name="cantidad" id="bajaCantidad">
+    <input type="hidden" name="motivo" id="bajaMotivo">
 </form>
 
 <!-- MODAL: CONFIRMAR ELIMINACIÓN -->
