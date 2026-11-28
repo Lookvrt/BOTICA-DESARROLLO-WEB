@@ -51,7 +51,7 @@ public class PuntoVentaService {
             return List.of();
         }
         LocalDate hoy = LocalDate.now();
-        List<ProductoEntity> productos = productoRepository.buscarParaVenta(q.trim(), PageRequest.of(0, MAX_RESULTADOS));
+        List<ProductoEntity> productos = productoRepository.buscarVendibles(q.trim(), hoy, PageRequest.of(0, MAX_RESULTADOS));
         Map<Integer, Integer> stock = loteRepository.stockVendiblePorProducto(
                 productos.stream().map(ProductoEntity::getIdProducto).toList(), hoy);
         return productos.stream()

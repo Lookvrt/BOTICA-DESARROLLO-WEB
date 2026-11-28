@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,6 +30,14 @@ public interface ProductoRepository extends JpaRepository<ProductoEntity, Intege
             "LOWER(p.principioActivo) LIKE LOWER(CONCAT('%', :q, '%')) " +
             "ORDER BY p.nombre ASC")
     List<ProductoEntity> buscarParaVenta(@Param("q") String q, Pageable pageable);
+
+    @Query("SELECT p FROM ProductoEntity p WHERE " +
+            "(LOWER(p.nombre) LIKE LOWER(CONCAT('%', :q, '%')) OR " +
+            "LOWER(p.codigo) LIKE LOWER(CONCAT('%', :q, '%')) OR " +
+            "LOWER(p.principioActivo) LIKE LOWER(CONCAT('%', :q, '%'))) AND " +
+            "EXISTS (SELECT 1 FROM LoteEntity l WHERE l.producto = p AND l.stockActual > 0 AND l.fechaVencimiento >= :hoy) " +
+            "ORDER BY p.nombre ASC")
+    List<ProductoEntity> buscarVendibles(@Param("q") String q, @Param("hoy") LocalDate hoy, Pageable pageable);
 
     @Query("SELECT p FROM ProductoEntity p LEFT JOIN FETCH p.categoria ORDER BY p.idProducto DESC")
     List<ProductoEntity> findAllConCategoria();

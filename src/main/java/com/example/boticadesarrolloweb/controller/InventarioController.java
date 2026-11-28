@@ -18,6 +18,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -256,12 +257,31 @@ public class InventarioController {
     }
 
     // ─────────────────────────────────────────────────────────────
+    // Dar de baja un lote vencido (deja su stock en 0 y se conserva como historial)
+    // ─────────────────────────────────────────────────────────────
+    @PostMapping("/lote/baja/{id}")
+    public String darDeBajaLote(@PathVariable("id") Integer idLote, RedirectAttributes redirectAttributes) {
+        try {
+            LoteEntity lote = loteService.darDeBajaVencido(idLote);
+            redirectAttributes.addFlashAttribute("mensajeExito",
+                    "Lote " + lote.getNumeroLote() + " dado de baja: ya no cuenta como inventario.");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("mensajeError", "No se pudo dar de baja el lote: " + e.getMessage());
+        } catch (Exception e) {
+            log.error("Error al dar de baja el lote {}: {}", idLote, e.getMessage(), e);
+            redirectAttributes.addFlashAttribute("mensajeError", "No se pudo dar de baja el lote.");
+        }
+        return "redirect:/inventario";
+    }
+
+    // ─────────────────────────────────────────────────────────────
     // [6] Endpoint JSON: Obtener lotes de un producto
     // ─────────────────────────────────────────────────────────────
     @GetMapping("/api/producto/{id}/lotes")
     @ResponseBody
     public ResponseEntity<?> obtenerLotesJson(@PathVariable("id") Integer id) {
         List<LoteEntity> lotes = loteService.listarPorProducto(id);
+        LocalDate hoy = LocalDate.now();
         List<Map<String, Object>> lotesDto = lotes.stream().map(l -> {
             Map<String, Object> item = new HashMap<>();
             item.put("idLote", l.getIdLote());
@@ -271,6 +291,10 @@ public class InventarioController {
             item.put("cantidadInicial", l.getCantidadInicial());
             item.put("stockActual", l.getStockActual());
             item.put("precioCompra", l.getPrecioCompra());
+            // El vencimiento lo calcula el servidor (zona horaria de Lima), no el navegador
+            item.put("vencido", l.getFechaVencimiento() != null && l.getFechaVencimiento().isBefore(hoy));
+            item.put("diasParaVencer", l.getFechaVencimiento() != null
+                    ? ChronoUnit.DAYS.between(hoy, l.getFechaVencimiento()) : 0L);
             return item;
         }).toList();
 
