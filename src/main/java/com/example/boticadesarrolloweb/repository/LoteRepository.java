@@ -50,9 +50,6 @@ public interface LoteRepository extends JpaRepository<LoteEntity, Integer> {
     @Query("SELECT COALESCE(SUM(l.stockActual), 0) FROM LoteEntity l WHERE l.producto.idProducto = :idProducto")
     Integer sumStockByProductoId(@Param("idProducto") Integer idProducto);
 
-    @Query("SELECT l FROM LoteEntity l WHERE l.producto.idProducto = :idProducto AND l.stockActual > 0 ORDER BY l.fechaVencimiento ASC")
-    List<LoteEntity> findLotesDisponiblesByProductoId(@Param("idProducto") Integer idProducto);
-
     boolean existsByProductoIdProductoAndNumeroLoteIgnoreCase(Integer idProducto, String numeroLote);
 
     // ── Punto de venta: solo lotes con stock y no vencidos (orden FEFO) ──

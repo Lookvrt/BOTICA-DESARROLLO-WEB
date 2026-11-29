@@ -17,7 +17,6 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 @Slf4j
 @Service
@@ -31,29 +30,6 @@ public class LoteService {
 
     public List<LoteEntity> listarPorProducto(Integer idProducto) {
         return loteRepository.findByProductoIdProductoOrderByFechaVencimientoAsc(idProducto);
-    }
-
-    public List<LoteEntity> listarDisponiblesPorProducto(Integer idProducto) {
-        return loteRepository.findLotesDisponiblesByProductoId(idProducto);
-    }
-
-    public Integer calcularStockTotal(Integer idProducto) {
-        return loteRepository.sumStockByProductoId(idProducto);
-    }
-
-    public Optional<LoteEntity> buscarPorId(Integer idLote) {
-        return loteRepository.findById(idLote);
-    }
-
-    public boolean existeLoteEnProducto(Integer idProducto, String numeroLote) {
-        return loteRepository.existsByProductoIdProductoAndNumeroLoteIgnoreCase(idProducto, numeroLote);
-    }
-
-    public LoteEntity guardar(LoteEntity lote) {
-        if (lote.getStockActual() == null) {
-            lote.setStockActual(lote.getCantidadInicial() != null ? lote.getCantidadInicial() : 0);
-        }
-        return loteRepository.save(lote);
     }
 
     /**
