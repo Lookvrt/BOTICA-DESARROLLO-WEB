@@ -32,7 +32,7 @@ public class UsuarioService {
 
     /** Retorna todos los usuarios activos */
     public List<UsuarioEntity> listarTodos() {
-        return usuarioRepository.findAll();
+        return usuarioRepository.buscarYOrdenarPorNombre(null, "asc");
     }
 
     /** Busca usuario por ID */

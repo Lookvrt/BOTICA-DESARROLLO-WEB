@@ -303,6 +303,12 @@ public class GestionVentaService {
         for (Map.Entry<Integer, Integer> e : cantidades.entrySet()) {
             ProductoEntity producto = productoRepository.findById(e.getKey())
                     .orElseThrow(() -> new VentaException("Uno de los productos ya no está disponible."));
+
+            boolean yaEstabaEnVenta = preciosOriginales.containsKey(producto.getIdProducto());
+            if (!yaEstabaEnVenta && (producto.getEstado() == null || producto.getEstado() != 1)) {
+                throw new VentaException("El producto \"" + producto.getNombre() + "\" no está disponible para la venta.");
+            }
+
             BigDecimal precio = preciosOriginales.getOrDefault(producto.getIdProducto(), producto.getPrecioVenta());
             total = total.add(puntoVentaService.descontarStockFefo(venta, producto, e.getValue(), precio));
         }

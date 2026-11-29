@@ -16,7 +16,7 @@ public interface ProductoRepository extends JpaRepository<ProductoEntity, Intege
 
     boolean existsByCodigo(String codigo);
 
-    @Query("SELECT p FROM ProductoEntity p LEFT JOIN FETCH p.categoria WHERE " +
+    @Query("SELECT p FROM ProductoEntity p LEFT JOIN FETCH p.categoria WHERE p.estado = 1 AND " +
             "(:idCategoria IS NULL OR :idCategoria = 0 OR p.categoria.idCategoria = :idCategoria) AND " +
             "(:query IS NULL OR :query = '' OR LOWER(REPLACE(p.nombre, ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%'))) " +
             "ORDER BY p.idProducto DESC")
@@ -24,14 +24,14 @@ public interface ProductoRepository extends JpaRepository<ProductoEntity, Intege
                                                    @Param("idCategoria") Integer idCategoria);
 
     // Punto de venta: busca por nombre, código o principio activo
-    @Query("SELECT p FROM ProductoEntity p WHERE " +
+    @Query("SELECT p FROM ProductoEntity p WHERE p.estado = 1 AND (" +
             "LOWER(p.nombre) LIKE LOWER(CONCAT('%', :q, '%')) OR " +
             "LOWER(p.codigo) LIKE LOWER(CONCAT('%', :q, '%')) OR " +
-            "LOWER(p.principioActivo) LIKE LOWER(CONCAT('%', :q, '%')) " +
+            "LOWER(p.principioActivo) LIKE LOWER(CONCAT('%', :q, '%'))) " +
             "ORDER BY p.nombre ASC")
     List<ProductoEntity> buscarParaVenta(@Param("q") String q, Pageable pageable);
 
-    @Query("SELECT p FROM ProductoEntity p WHERE " +
+    @Query("SELECT p FROM ProductoEntity p WHERE p.estado = 1 AND " +
             "(LOWER(p.nombre) LIKE LOWER(CONCAT('%', :q, '%')) OR " +
             "LOWER(p.codigo) LIKE LOWER(CONCAT('%', :q, '%')) OR " +
             "LOWER(p.principioActivo) LIKE LOWER(CONCAT('%', :q, '%'))) AND " +
@@ -39,7 +39,7 @@ public interface ProductoRepository extends JpaRepository<ProductoEntity, Intege
             "ORDER BY p.nombre ASC")
     List<ProductoEntity> buscarVendibles(@Param("q") String q, @Param("hoy") LocalDate hoy, Pageable pageable);
 
-    @Query("SELECT p FROM ProductoEntity p LEFT JOIN FETCH p.categoria ORDER BY p.idProducto DESC")
+    @Query("SELECT p FROM ProductoEntity p LEFT JOIN FETCH p.categoria WHERE p.estado = 1 ORDER BY p.idProducto DESC")
     List<ProductoEntity> findAllConCategoria();
 
     /** Mayor número entre los códigos MED### (SQL nativo: incluye productos dados de baja, cuyo código sigue ocupado). */

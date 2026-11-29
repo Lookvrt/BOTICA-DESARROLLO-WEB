@@ -3,7 +3,6 @@ package com.example.boticadesarrolloweb.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.SQLDelete;
-import org.hibernate.annotations.SQLRestriction;
 import java.math.BigDecimal;
 
 @Getter
@@ -14,7 +13,6 @@ import java.math.BigDecimal;
 @Entity
 @Table(name = "productos")
 @SQLDelete(sql = "UPDATE productos SET estado = 0 WHERE id_producto = ?")
-@SQLRestriction("estado = 1")
 public class ProductoEntity {
 
     @Id

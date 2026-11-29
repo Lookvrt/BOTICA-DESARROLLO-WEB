@@ -9,7 +9,7 @@ import java.util.List;
 
 public interface ProveedorRepository extends JpaRepository<ProveedorEntity, Integer> {
 
-    @Query("SELECT p FROM ProveedorEntity p WHERE " +
+    @Query("SELECT p FROM ProveedorEntity p WHERE p.estado = 1 AND " +
             "(:query IS NULL OR :query = '' OR " +
             "LOWER(REPLACE(p.razonSocial, ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%'))) " +
             "ORDER BY " +

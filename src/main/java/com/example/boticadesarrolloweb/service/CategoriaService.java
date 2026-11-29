@@ -15,7 +15,7 @@ public class CategoriaService {
     private final CategoriaRepository categoriaRepository;
 
     public List<CategoriaEntity> listarTodas() {
-        return categoriaRepository.findAll();
+        return categoriaRepository.findByEstado(1);
     }
 
     public List<CategoriaEntity> listarActivas() {

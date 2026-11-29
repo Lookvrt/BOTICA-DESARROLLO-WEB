@@ -93,7 +93,9 @@ public class PuntoVentaService {
         for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
             ProductoEntity producto = productoRepository.findById(entry.getKey())
                     .orElseThrow(() -> new VentaException("Uno de los productos ya no está disponible."));
-            // El precio se toma siempre de la BD, nunca del navegador
+            if (producto.getEstado() == null || producto.getEstado() != 1) {
+                throw new VentaException("El producto \"" + producto.getNombre() + "\" ya no está disponible para la venta.");
+            }
             total = total.add(descontarStockFefo(venta, producto, entry.getValue(), producto.getPrecioVenta()));
         }
 

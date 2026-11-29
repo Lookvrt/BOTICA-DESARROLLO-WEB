@@ -22,7 +22,7 @@ public interface    UsuarioRepository extends JpaRepository<UsuarioEntity, Integ
 
     boolean existsByEmail(String email);
 
-    @Query("SELECT u FROM UsuarioEntity u WHERE " +
+    @Query("SELECT u FROM UsuarioEntity u WHERE u.estado = 1 AND " +
             "(:query IS NULL OR :query = '' OR " +
             "LOWER(REPLACE(u.nombres, ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%')) OR " +
             "LOWER(REPLACE(u.apellidos, ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%')) OR " +

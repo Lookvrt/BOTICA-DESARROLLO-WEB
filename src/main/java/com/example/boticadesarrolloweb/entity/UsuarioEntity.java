@@ -5,7 +5,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.SQLDelete;
-import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDateTime;
 
@@ -18,7 +17,6 @@ import java.time.LocalDateTime;
 @Table(name = "usuarios")
 @DynamicUpdate
 @SQLDelete(sql = "UPDATE usuarios SET estado = 0 WHERE id_usuario = ?")
-@SQLRestriction("estado = 1")
 public class UsuarioEntity {
 
     @Id

@@ -114,11 +114,11 @@ public class CompraService {
     }
 
     public List<ProveedorEntity> listarProveedores() {
-        return proveedorRepository.findAll();
+        return proveedorRepository.buscarYOrdenarPorRazonSocial(null, "asc");
     }
 
     public List<UsuarioEntity> listarUsuarios() {
-        return usuarioRepository.findAll();
+        return usuarioRepository.buscarYOrdenarPorNombre(null, "asc");
     }
 
     @Transactional(readOnly = true)
@@ -213,6 +213,9 @@ public class CompraService {
     private BigDecimal crearLinea(CompraEntity compra, DetalleCompra d, Set<Integer> productosVistos) {
         ProductoEntity producto = productoRepository.findById(d.getIdProducto())
                 .orElseThrow(() -> new CompraException("Uno de los productos ya no existe o fue eliminado."));
+        if (producto.getEstado() == null || producto.getEstado() != 1) {
+            throw new CompraException("El producto \"" + producto.getNombre() + "\" está dado de baja y no se puede comprar.");
+        }
         LocalDate hoy = LocalDate.now();
 
         if (!productosVistos.add(producto.getIdProducto())) {
@@ -432,8 +435,11 @@ public class CompraService {
     private void asignarCabecera(CompraEntity entidad, Compra compra) {
         ProveedorEntity proveedor = proveedorRepository.findById(compra.getIdProveedor())
                 .orElseThrow(() -> new CompraException("Proveedor no encontrado."));
-        if (compra.getIdUsuario() == null) {
-            throw new CompraException("No se pudo identificar al usuario responsable de la compra.");
+        boolean mismoProveedorHistorico = entidad.getIdCompra() != null
+                && entidad.getProveedor() != null
+                && entidad.getProveedor().getIdProveedor().equals(proveedor.getIdProveedor());
+        if (!mismoProveedorHistorico && (proveedor.getEstado() == null || proveedor.getEstado() != 1)) {
+            throw new CompraException("El proveedor seleccionado está inactivo.");
         }
         UsuarioEntity usuario = usuarioRepository.findById(compra.getIdUsuario())
                 .orElseThrow(() -> new CompraException("Usuario no encontrado."));

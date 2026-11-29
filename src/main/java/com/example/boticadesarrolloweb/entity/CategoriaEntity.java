@@ -3,7 +3,6 @@ package com.example.boticadesarrolloweb.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.SQLDelete;
-import org.hibernate.annotations.SQLRestriction;
 
 @Getter
 @Setter
@@ -13,7 +12,6 @@ import org.hibernate.annotations.SQLRestriction;
 @Entity
 @Table(name = "categorias")
 @SQLDelete(sql = "UPDATE categorias SET estado = 0 WHERE id_categoria = ?")
-@SQLRestriction("estado = 1")
 public class CategoriaEntity {
 
     @Id

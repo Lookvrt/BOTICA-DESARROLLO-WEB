@@ -95,7 +95,9 @@ public class RecuperarClaveController {
         int idUsuario = USUARIO_INEXISTENTE;
         if (encontrado.isPresent()) {
             UsuarioEntity usuario = encontrado.get();
-            if (usuario.getEmail() == null || usuario.getEmail().isBlank()) {
+            if (usuario.getEstado() == null || usuario.getEstado() != 1) {
+                log.warn("Recuperación solicitada para usuario dado de baja: {}", usuario.getUsuario());
+            } else if (usuario.getEmail() == null || usuario.getEmail().isBlank()) {
                 log.warn("Recuperación solicitada por un usuario sin email registrado: {}", usuario.getUsuario());
             } else {
                 otpService.generarYEnviarOtpRecuperacion(usuario);
