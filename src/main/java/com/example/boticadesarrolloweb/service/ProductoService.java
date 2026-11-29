@@ -79,11 +79,7 @@ public class ProductoService {
     }
 
     @Transactional
-    public ProductoEntity crear(ProductoEntity producto,
-                                String numeroLote,
-                                LocalDate fechaVencimiento,
-                                Integer stockInicial) {
-
+    public ProductoEntity crear(ProductoEntity producto) {
         if (producto.getCodigo() == null || producto.getCodigo().isBlank()) {
             producto.setCodigo(generarSiguienteCodigo());
         } else {
@@ -100,33 +96,7 @@ public class ProductoService {
             producto.setPrecioCompra(BigDecimal.ZERO);
         }
 
-        ProductoEntity guardado = productoRepository.save(producto);
-
-        if (stockInicial != null && stockInicial > 0) {
-            String nroLote = (numeroLote != null && !numeroLote.isBlank())
-                    ? numeroLote.trim().toUpperCase()
-                    : "LT-" + LocalDate.now().getYear() + "-001";
-
-            LocalDate venc = (fechaVencimiento != null)
-                    ? fechaVencimiento
-                    : LocalDate.now().plusYears(2);
-
-            LoteEntity lote = LoteEntity.builder()
-                    .producto(guardado)
-                    .numeroLote(nroLote)
-                    .fechaFabricacion(LocalDate.now())
-                    .fechaVencimiento(venc)
-                    .cantidadInicial(stockInicial)
-                    .stockActual(stockInicial)
-                    .precioCompra(guardado.getPrecioCompra())
-                    .build();
-
-            loteRepository.save(lote);
-            log.info("Lote inicial registrado para producto {}: Lote {}, Stock {}",
-                    guardado.getCodigo(), nroLote, stockInicial);
-        }
-
-        return guardado;
+        return productoRepository.save(producto);
     }
 
     @Transactional

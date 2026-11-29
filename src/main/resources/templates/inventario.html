@@ -260,16 +260,6 @@
                                     <i class="bi bi-layers"></i>
                                 </button>
 
-                                <!-- Botón Agregar Lote -->
-                                <button type="button"
-                                        class="btn btn-outline-success btn-nuevo-lote"
-                                        title="Ingresar Nuevo Lote (+ Stock)"
-                                        th:data-id="${item.producto.idProducto}"
-                                        th:data-nombre="${item.producto.nombre}"
-                                        th:data-precio="${item.producto.precioCompra}">
-                                    <i class="bi bi-plus-circle"></i>
-                                </button>
-
                                 <!-- Botón Editar Producto -->
                                 <button type="button"
                                         class="btn btn-outline-primary btn-editar-prod"
@@ -371,30 +361,6 @@
                                 </label>
                             </div>
                         </div>
-
-                        <!-- Sección de Lote Inicial (Opcional) -->
-                        <div class="col-12 mt-3">
-                            <div class="card border border-light-subtle bg-light p-3 rounded-3">
-                                <h6 class="fw-bold mb-2 text-primary">
-                                    <i class="bi bi-box-arrow-in-down me-1"></i> Stock y Lote Inicial (Opcional)
-                                </h6>
-                                <p class="text-muted small mb-2">Puedes ingresar el primer lote de stock de inmediato o agregarlo posteriormente.</p>
-                                <div class="row g-2">
-                                    <div class="col-12 col-md-4">
-                                        <label for="nuevoNumeroLote" class="form-label small text-secondary">Número de Lote</label>
-                                        <input type="text" class="form-control form-control-sm text-uppercase" id="nuevoNumeroLote" name="numeroLote" placeholder="Ej: LT-2024-001">
-                                    </div>
-                                    <div class="col-12 col-md-4">
-                                        <label for="nuevaFechaVencimiento" class="form-label small text-secondary">Fecha Vencimiento</label>
-                                        <input type="date" class="form-control form-control-sm" id="nuevaFechaVencimiento" name="fechaVencimiento">
-                                    </div>
-                                    <div class="col-12 col-md-4">
-                                        <label for="nuevoStockInicial" class="form-label small text-secondary">Cantidad / Stock Inicial</label>
-                                        <input type="number" min="0" class="form-control form-control-sm" id="nuevoStockInicial" name="stockInicial" placeholder="Ej: 50">
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -481,68 +447,6 @@
                 <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-secondary px-3" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-dark px-4 fw-semibold">Actualizar Cambios</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- MODAL: AGREGAR NUEVO LOTE A PRODUCTO -->
-<div class="modal fade" id="modalAgregarLote" tabindex="-1" aria-labelledby="modalAgregarLoteLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <form th:action="@{/inventario/lote/guardar}" method="post">
-                <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-                <input type="hidden" id="loteIdProducto" name="idProducto">
-
-                <div class="modal-header bg-success text-white">
-                    <h5 class="modal-title fw-bold" id="modalAgregarLoteLabel">
-                        <i class="bi bi-plus-circle me-2"></i> Ingresar Nuevo Lote de Stock
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-
-                <div class="modal-body p-4">
-                    <div class="alert alert-light border d-flex align-items-center gap-2 mb-3">
-                        <i class="bi bi-capsule fs-4 text-primary"></i>
-                        <div>
-                            <span class="small text-muted d-block">Producto seleccionado:</span>
-                            <strong id="loteProductoNombre" class="text-dark">Nombre Producto</strong>
-                        </div>
-                    </div>
-
-                    <div class="row g-3">
-                        <div class="col-12 col-md-6">
-                            <label for="loteNumero" class="form-label fw-semibold small text-secondary">Nro. de Lote <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control text-uppercase" id="loteNumero" name="numeroLote" placeholder="Ej: LT-2024-B1" required>
-                        </div>
-
-                        <div class="col-12 col-md-6">
-                            <label for="loteCantidad" class="form-label fw-semibold small text-secondary">Cantidad de Unidades <span class="text-danger">*</span></label>
-                            <input type="number" min="1" class="form-control" id="loteCantidad" name="cantidad" placeholder="Ej: 100" required>
-                        </div>
-
-                        <div class="col-12 col-md-6">
-                            <label for="loteFechaFabricacion" class="form-label fw-semibold small text-secondary">Fecha Fabricación</label>
-                            <input type="date" class="form-control" id="loteFechaFabricacion" name="fechaFabricacion">
-                        </div>
-
-                        <div class="col-12 col-md-6">
-                            <label for="loteFechaVencimiento" class="form-label fw-semibold small text-secondary">Fecha Vencimiento <span class="text-danger">*</span></label>
-                            <input type="date" class="form-control" id="loteFechaVencimiento" name="fechaVencimiento" required>
-                        </div>
-
-                        <div class="col-12">
-                            <label for="lotePrecioCompra" class="form-label fw-semibold small text-secondary">Costo Unitario de Compra (S/.)</label>
-                            <input type="number" step="0.01" min="0" class="form-control" id="lotePrecioCompra" name="precioCompra" placeholder="0.00">
-                            <span class="text-muted small" style="font-size: 0.75rem;">Si lo dejas en 0.00, se usará el precio de compra registrado en el producto.</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary px-3" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success px-4 fw-semibold">Ingresar Lote</button>
                 </div>
             </form>
         </div>

@@ -12,15 +12,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    document.querySelectorAll('.btn-nuevo-lote').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            const id = this.getAttribute('data-id');
-            const nombre = this.getAttribute('data-nombre');
-            const precio = this.getAttribute('data-precio');
-            abrirModalNuevoLote(id, nombre, precio);
-        });
-    });
-
     document.querySelectorAll('.btn-editar-prod').forEach(function (btn) {
         btn.addEventListener('click', function () {
             const id = this.getAttribute('data-id');
@@ -60,24 +51,6 @@ function abrirModalEditar(idProducto) {
             console.error("Error al cargar producto:", err);
             alert("No se pudieron cargar los datos del producto.");
         });
-}
-
-// Modal Agregar Lote
-function abrirModalNuevoLote(idProducto, nombreProducto, precioCompra) {
-    document.getElementById('loteIdProducto').value = idProducto;
-    document.getElementById('loteProductoNombre').innerText = nombreProducto;
-    document.getElementById('lotePrecioCompra').value = precioCompra || '0.00';
-    document.getElementById('loteNumero').value = '';
-    document.getElementById('loteCantidad').value = '';
-    document.getElementById('loteFechaFabricacion').value = new Date().toISOString().split('T')[0];
-
-    // Sugerir fecha de vencimiento a 2 años por defecto
-    const hoy = new Date();
-    hoy.setFullYear(hoy.getFullYear() + 2);
-    document.getElementById('loteFechaVencimiento').value = hoy.toISOString().split('T')[0];
-
-    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalAgregarLote'));
-    modal.show();
 }
 
 // Modal Ver Lotes

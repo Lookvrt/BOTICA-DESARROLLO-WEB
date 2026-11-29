@@ -89,9 +89,6 @@ public class InventarioController {
                           @RequestParam BigDecimal precioVenta,
                           @RequestParam(defaultValue = "5") Integer stockMinimo,
                           @RequestParam(defaultValue = "0") Integer requiereReceta,
-                          @RequestParam(required = false) String numeroLote,
-                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaVencimiento,
-                          @RequestParam(required = false) Integer stockInicial,
                           RedirectAttributes redirectAttributes) {
 
         try {
@@ -119,7 +116,7 @@ public class InventarioController {
                         .estado(1)
                         .build();
 
-                productoService.crear(nuevo, numeroLote, fechaVencimiento, stockInicial);
+                productoService.crear(nuevo);
                 redirectAttributes.addFlashAttribute("mensajeExito",
                         "Producto '" + nuevo.getNombre() + "' registrado correctamente con código " + nuevo.getCodigo() + ".");
 
@@ -162,54 +159,7 @@ public class InventarioController {
     }
 
     // ─────────────────────────────────────────────────────────────
-    // [3] Agregar nuevo lote a un producto existente
-    // ─────────────────────────────────────────────────────────────
-    @PostMapping("/lote/guardar")
-    public String guardarLote(@RequestParam Integer idProducto,
-                              @RequestParam String numeroLote,
-                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaFabricacion,
-                              @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaVencimiento,
-                              @RequestParam Integer cantidad,
-                              @RequestParam(defaultValue = "0.00") BigDecimal precioCompra,
-                              RedirectAttributes redirectAttributes) {
-
-        try {
-            ProductoEntity producto = productoService.buscarPorId(idProducto)
-                    .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado"));
-
-            if (fechaVencimiento.isBefore(LocalDate.now())) {
-                redirectAttributes.addFlashAttribute("mensajeError",
-                        "La fecha de vencimiento no puede ser anterior al día de hoy.");
-                return "redirect:/inventario";
-            }
-
-            LoteEntity lote = LoteEntity.builder()
-                    .producto(producto)
-                    .numeroLote(numeroLote.trim().toUpperCase())
-                    .fechaFabricacion(fechaFabricacion != null ? fechaFabricacion : LocalDate.now())
-                    .fechaVencimiento(fechaVencimiento)
-                    .cantidadInicial(cantidad)
-                    .stockActual(cantidad)
-                    .precioCompra(precioCompra.compareTo(BigDecimal.ZERO) > 0 ? precioCompra : producto.getPrecioCompra())
-                    .build();
-
-            loteService.guardar(lote);
-            redirectAttributes.addFlashAttribute("mensajeExito",
-                    "Lote " + lote.getNumeroLote() + " registrado con " + cantidad + " unidades para " + producto.getNombre() + ".");
-
-        } catch (IllegalArgumentException e) {
-            redirectAttributes.addFlashAttribute("mensajeError", "No se pudo registrar el lote: " + e.getMessage());
-        } catch (Exception e) {
-            log.error("Error al registrar lote: {}", e.getMessage(), e);
-            redirectAttributes.addFlashAttribute("mensajeError",
-                    "No se pudo registrar el lote. Verifica los datos e intenta nuevamente.");
-        }
-
-        return "redirect:/inventario";
-    }
-
-    // ─────────────────────────────────────────────────────────────
-    // [4] Desactivar / Eliminar Producto (Soft Delete)
+    // [3] Desactivar / Eliminar Producto (Soft Delete)
     // ─────────────────────────────────────────────────────────────
     @PostMapping("/eliminar/{id}")
     public String eliminar(@PathVariable("id") Integer idProducto,
@@ -229,7 +179,7 @@ public class InventarioController {
     }
 
     // ─────────────────────────────────────────────────────────────
-    // [5a] Endpoint JSON: Siguiente código de producto libre (MED###)
+    // [4a] Endpoint JSON: Siguiente código de producto libre (MED###)
     // ─────────────────────────────────────────────────────────────
     @GetMapping("/api/siguiente-codigo")
     @ResponseBody
@@ -238,7 +188,7 @@ public class InventarioController {
     }
 
     // ─────────────────────────────────────────────────────────────
-    // [5] Endpoint JSON: Obtener datos de producto para editar
+    // [4] Endpoint JSON: Obtener datos de producto para editar
     // ─────────────────────────────────────────────────────────────
     @GetMapping("/api/producto/{id}")
     @ResponseBody
@@ -306,7 +256,7 @@ public class InventarioController {
     }
 
     // ─────────────────────────────────────────────────────────────
-    // [6] Endpoint JSON: Obtener lotes de un producto
+    // [5] Endpoint JSON: Obtener lotes de un producto
     // ─────────────────────────────────────────────────────────────
     @GetMapping("/api/producto/{id}/lotes")
     @ResponseBody
