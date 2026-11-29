@@ -2,12 +2,6 @@
 const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
     ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
-// Generador de código sugerido e.g. MED010
-function generarCodigoSugerido() {
-    const aleatorio = Math.floor(100 + Math.random() * 900);
-    document.getElementById('nuevoCodigo').value = 'MED' + aleatorio;
-}
-
 document.addEventListener('DOMContentLoaded', function () {
     // Asignar eventos a los botones de la tabla usando data-attributes
     document.querySelectorAll('.btn-ver-lotes').forEach(function (btn) {
@@ -59,7 +53,7 @@ function abrirModalEditar(idProducto) {
             document.getElementById('editStockMinimo').value = p.stockMinimo || '5';
             document.getElementById('editReceta').checked = (p.requiereReceta === 1);
 
-            const modal = new bootstrap.Modal(document.getElementById('modalEditarProducto'));
+            const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEditarProducto'));
             modal.show();
         })
         .catch(err => {
@@ -82,7 +76,7 @@ function abrirModalNuevoLote(idProducto, nombreProducto, precioCompra) {
     hoy.setFullYear(hoy.getFullYear() + 2);
     document.getElementById('loteFechaVencimiento').value = hoy.toISOString().split('T')[0];
 
-    const modal = new bootstrap.Modal(document.getElementById('modalAgregarLote'));
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalAgregarLote'));
     modal.show();
 }
 
@@ -98,7 +92,7 @@ function abrirModalLotes(idProducto, nombreProducto) {
     const tbody = document.getElementById('tablaLotesBody');
     tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-muted"><i class="bi bi-hourglass-split me-1"></i> Cargando lotes...</td></tr>';
 
-    const modal = new bootstrap.Modal(document.getElementById('modalVerLotes'));
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalVerLotes'));
     modal.show();
 
     fetch('/inventario/api/producto/' + idProducto + '/lotes')
@@ -144,17 +138,17 @@ function renderLotes() {
         return;
     }
 
-    // Cada lote con stock lleva debajo un panel de baja, oculto hasta pulsar "Dar de baja"
-    tbody.innerHTML = visibles.map(l => filaLote(l) + (l.stockActual > 0 ? filaBaja(l) : '')).join('');
+    tbody.innerHTML = visibles.map(l => filaLote(l)).join('');
 }
 
 function filaLote(l) {
     const accion = l.stockActual > 0
-        ? '<button type="button" class="btn btn-sm btn-outline-danger" onclick="toggleBaja(' + l.idLote + ')">' +
-        '<i class="bi bi-box-arrow-down"></i> Dar de baja</button>'
+        ? `<button type="button" class="btn btn-sm btn-outline-danger text-nowrap" onclick="abrirModalBaja(${l.idLote})">
+               <i class="bi bi-box-arrow-down"></i> Dar de baja
+           </button>`
         : '';
     const bajaInfo = l.unidadesBaja > 0
-        ? '<div class="small text-muted fw-normal">' + l.unidadesBaja + ' dadas de baja</div>'
+        ? `<div class="small text-muted fw-normal">${l.unidadesBaja} dadas de baja</div>`
         : '';
     return `
         <tr class="${l.stockActual <= 0 ? 'text-muted' : ''}">
@@ -168,62 +162,50 @@ function filaLote(l) {
         </tr>`;
 }
 
-// Panel de confirmación de la baja: cantidad (parcial o total) y motivo
-function filaBaja(l) {
-    // "Vencido" solo se ofrece en lotes vencidos (el servidor también lo valida)
-    const opcionVencido = l.vencido ? '<option value="VENCIDO" selected>Vencido</option>' : '';
-    const opcionDanado = '<option value="DANADO"' + (l.vencido ? '' : ' selected') + '>Dañado</option>';
-    return `
-        <tr id="filaBaja-${l.idLote}" class="d-none bg-light">
-            <td colspan="7">
-                <div class="d-flex flex-wrap align-items-end gap-3">
-                    <div>
-                        <label class="form-label small fw-semibold mb-1" for="bajaCant-${l.idLote}">Unidades a retirar</label>
-                        <input type="number" id="bajaCant-${l.idLote}" class="form-control form-control-sm" style="width: 110px;"
-                               min="1" max="${l.stockActual}" value="${l.stockActual}">
-                        <div class="form-text">Máximo ${l.stockActual}</div>
-                    </div>
-                    <div>
-                        <label class="form-label small fw-semibold mb-1" for="bajaMotivo-${l.idLote}">Motivo</label>
-                        <select id="bajaMotivo-${l.idLote}" class="form-select form-select-sm" style="width: 150px;">
-                            ${opcionVencido}${opcionDanado}<option value="OTRO">Otro</option>
-                        </select>
-                    </div>
-                    <div class="ms-auto d-flex gap-2">
-                        <button type="button" class="btn btn-sm btn-light border" onclick="toggleBaja(${l.idLote})">Cancelar</button>
-                        <button type="button" class="btn btn-sm btn-danger" onclick="confirmarBaja(${l.idLote}, ${l.stockActual})">
-                            <i class="bi bi-check2-circle"></i> Confirmar baja
-                        </button>
-                    </div>
-                </div>
-                <div class="small text-danger mt-2 d-none" id="bajaError-${l.idLote}"></div>
-            </td>
-        </tr>`;
+// Transición de Modal Lotes -> Modal Dar de Baja
+function abrirModalBaja(idLote) {
+    const lote = lotesDelModal.find(l => l.idLote === idLote);
+    if (!lote) return;
+
+    document.getElementById('bajaNumeroLote').textContent = lote.numeroLote || ('#' + lote.idLote);
+    document.getElementById('bajaProductoNombre').textContent =
+        document.getElementById('verLotesProductoNombre').innerText;
+    document.getElementById('bajaMaxStock').textContent = lote.stockActual;
+
+    const inputCant = document.getElementById('bajaCantidad');
+    inputCant.max = lote.stockActual;
+    inputCant.value = lote.stockActual;
+
+    const selectMotivo = document.getElementById('bajaMotivo');
+    selectMotivo.innerHTML =
+        (lote.vencido ? '<option value="VENCIDO" selected>Vencido</option>' : '') +
+        `<option value="DANADO" ${lote.vencido ? '' : 'selected'}>Dañado</option>` +
+        '<option value="OTRO">Otro</option>';
+
+    document.getElementById('formBajaLote').action = '/inventario/lote/baja/' + lote.idLote;
+
+    const modalLotesEl = document.getElementById('modalVerLotes');
+    modalLotesEl.addEventListener('hidden.bs.modal', function () {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalBajaLote')).show();
+    }, { once: true });
+
+    bootstrap.Modal.getOrCreateInstance(modalLotesEl).hide();
 }
 
-function toggleBaja(idLote) {
-    document.getElementById('filaBaja-' + idLote).classList.toggle('d-none');
-}
+// Regresar al modal de lotes si cancela la baja
+function volverAModalLotes() {
+    const modalBajaEl = document.getElementById('modalBajaLote');
+    modalBajaEl.addEventListener('hidden.bs.modal', function () {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalVerLotes')).show();
+    }, { once: true });
 
-function confirmarBaja(idLote, stock) {
-    const cantidad = parseInt(document.getElementById('bajaCant-' + idLote).value, 10);
-    const error = document.getElementById('bajaError-' + idLote);
-    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > stock) {
-        error.textContent = 'Ingresa una cantidad entre 1 y ' + stock + '.';
-        error.classList.remove('d-none');
-        return;
-    }
-    document.getElementById('bajaCantidad').value = cantidad;
-    document.getElementById('bajaMotivo').value = document.getElementById('bajaMotivo-' + idLote).value;
-    const form = document.getElementById('formBajaLote');
-    form.action = '/inventario/lote/baja/' + idLote;
-    form.submit();
+    bootstrap.Modal.getOrCreateInstance(modalBajaEl).hide();
 }
 
 // Modal Eliminar Producto
 function confirmarEliminar(idProducto, nombreProducto) {
     document.getElementById('eliminarProductoNombre').innerText = nombreProducto;
     document.getElementById('formEliminar').action = '/inventario/eliminar/' + idProducto;
-    const modal = new bootstrap.Modal(document.getElementById('modalEliminarProducto'));
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEliminarProducto'));
     modal.show();
 }

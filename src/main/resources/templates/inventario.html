@@ -15,7 +15,7 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
             <div>
                 <h3 class="fw-bold mb-1 text-dark">Gestión de Inventario</h3>
-                <p class="text-muted small mb-0">Gestión de Inventario Control absoluto de entradas, salidas, niveles mínimos de stock y alertas de reabastecimiento.</p>
+                <p class="text-muted small mb-0">Control absoluto de entradas, salidas, niveles mínimos de stock y alertas de reabastecimiento.</p>
             </div>
             <button type="button" class="btn btn-primary d-flex align-items-center gap-2 px-3 py-2 fw-semibold shadow-sm rounded-3"
                     data-bs-toggle="modal" data-bs-target="#modalNuevoProducto">
@@ -551,7 +551,7 @@
 
 <!-- MODAL: VER LOTES Y TRAZABILIDAD -->
 <div class="modal fade" id="modalVerLotes" tabindex="-1" aria-labelledby="modalVerLotesLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
         <div class="modal-content border-0 shadow">
             <div class="modal-header bg-light border-bottom">
                 <div>
@@ -598,11 +598,50 @@
     </div>
 </div>
 
-<form id="formBajaLote" method="post" class="d-none">
-    <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-    <input type="hidden" name="cantidad" id="bajaCantidad">
-    <input type="hidden" name="motivo" id="bajaMotivo">
-</form>
+<!-- MODAL: DAR DE BAJA UNIDADES DE LOTE -->
+<div class="modal fade" id="modalBajaLote" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form id="formBajaLote" method="post">
+                <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                <div class="modal-body text-center p-4">
+                    <div class="text-danger mb-3">
+                        <i class="bi bi-box-arrow-down display-4"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2">¿Dar de baja unidades del lote?</h5>
+                    <p class="text-muted small mb-3">
+                        Vas a retirar stock del lote <strong id="bajaNumeroLote" class="text-dark">---</strong>
+                        (<span id="bajaProductoNombre">Producto</span>).
+                    </p>
+
+                    <div class="bg-light rounded-3 p-3 text-start border">
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label for="bajaCantidad" class="form-label small fw-semibold text-secondary mb-1">
+                                    Unidades a retirar <span class="text-danger">*</span>
+                                </label>
+                                <input type="number" class="form-control" id="bajaCantidad" name="cantidad" min="1" required>
+                                <div class="form-text">Máximo disponible: <strong id="bajaMaxStock">0</strong></div>
+                            </div>
+                            <div class="col-6">
+                                <label for="bajaMotivo" class="form-label small fw-semibold text-secondary mb-1">
+                                    Motivo <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="bajaMotivo" name="motivo" required></select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-light justify-content-center border-0 pb-4">
+                    <button type="button" class="btn btn-secondary px-3" onclick="volverAModalLotes()">Cancelar</button>
+                    <button type="submit" class="btn btn-danger px-4 fw-semibold">Sí, Dar de baja</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 <!-- MODAL: CONFIRMAR ELIMINACIÓN -->
 <div class="modal fade" id="modalEliminarProducto" tabindex="-1" aria-hidden="true">
