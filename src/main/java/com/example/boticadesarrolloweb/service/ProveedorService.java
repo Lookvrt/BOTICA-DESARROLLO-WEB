@@ -5,6 +5,7 @@ import com.example.boticadesarrolloweb.model.Proveedor;
 import com.example.boticadesarrolloweb.repository.ProveedorRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.boticadesarrolloweb.exception.NegocioException;
 
 import java.util.List;
 
@@ -39,7 +40,7 @@ public class ProveedorService {
                     : proveedorRepository.existsByRucAndIdProveedorNot(rucLimpio, proveedor.getIdProveedor());
 
             if (rucDuplicado) {
-                throw new IllegalArgumentException("El RUC " + rucLimpio + " ya se encuentra registrado en otro proveedor.");
+                throw new NegocioException("El RUC " + rucLimpio + " ya se encuentra registrado en otro proveedor.");
             }
         }
 
@@ -47,7 +48,7 @@ public class ProveedorService {
 
         if (proveedor.getIdProveedor() != null) {
             entidad = proveedorRepository.findById(proveedor.getIdProveedor())
-                    .orElseThrow(() -> new RuntimeException("Proveedor no encontrado"));
+                    .orElseThrow(() -> new NegocioException("Proveedor no encontrado."));
         } else {
             entidad = new ProveedorEntity();
             entidad.setEstado(1);
@@ -66,7 +67,7 @@ public class ProveedorService {
     @Transactional
     public void eliminarProveedor(Integer id) {
         if (!proveedorRepository.existsById(id)) {
-            throw new RuntimeException("Proveedor no encontrado");
+            throw new NegocioException("Proveedor no encontrado.");
         }
 
         proveedorRepository.deleteById(id);
@@ -75,6 +76,6 @@ public class ProveedorService {
     @Transactional(readOnly = true)
     public ProveedorEntity buscarPorId(Integer id) {
         return proveedorRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Proveedor no encontrado"));
+                .orElseThrow(() -> new NegocioException("Proveedor no encontrado."));
     }
 }

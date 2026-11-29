@@ -5,12 +5,12 @@ import com.example.boticadesarrolloweb.model.Compra;
 
 import com.example.boticadesarrolloweb.model.DetalleCompra;
 import com.example.boticadesarrolloweb.service.CompraService;
-import com.example.boticadesarrolloweb.service.CompraService.CompraException;
+import com.example.boticadesarrolloweb.exception.CompraException;
+import com.example.boticadesarrolloweb.exception.NegocioException;
 import com.example.boticadesarrolloweb.service.CompraService.ProductoCompra;
 import com.example.boticadesarrolloweb.service.ProveedorService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,7 +20,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
-@Slf4j
 @Controller
 public class ComprasController {
 
@@ -106,7 +105,7 @@ public class ComprasController {
         if (compra.getIdCompra() == null) {
             try {
                 compra.setIdUsuario(resolverUsuario(session, authentication));
-            } catch (CompraException e) {
+            } catch (NegocioException e) {
                 return volverAlFormulario(compra, model, e.getMessage(), session);
             }
         }
@@ -121,12 +120,8 @@ public class ComprasController {
                     ? "Compra CMP-" + String.format("%03d", guardada.getIdCompra()) + " registrada: "
                     + compra.getDetalles().size() + " producto(s) ingresaron al inventario."
                     : "Compra actualizada correctamente.");
-        } catch (CompraException e) {
+        } catch (NegocioException e) {
             return volverAlFormulario(compra, model, e.getMessage(), session);
-        } catch (RuntimeException e) {
-            log.error("Error al guardar compra", e);
-            redirectAttributes.addFlashAttribute(
-                    "error", "No se pudo guardar la compra. Verifica los datos.");
         }
 
         return "redirect:/compras";
@@ -153,48 +148,20 @@ public class ComprasController {
     }
 
     @GetMapping("/compras/editar/{id}")
-    public String editar(
-            @PathVariable Integer id,
-            Model model,
-            HttpSession session,
-            RedirectAttributes redirectAttributes) {
-
-        try {
-            Compra compra = compraService.cargarParaEditar(id);
-
-            model.addAttribute("compra", compra);
-            model.addAttribute("modalAbrir", "editar");
-            model.addAttribute("compraSinProductos", compra.getDetalles().isEmpty());
-            cargarListas(model, null, "asc", session);
-
-            return "compras";
-        } catch (CompraException e) {
-            redirectAttributes.addFlashAttribute("error", "No se pudo cargar la compra: " + e.getMessage());
-            return "redirect:/compras";
-        } catch (RuntimeException e) {
-            log.error("Error al cargar la compra {}", id, e);
-            redirectAttributes.addFlashAttribute("error", "No se pudo cargar la compra. Intenta nuevamente.");
-            return "redirect:/compras";
-        }
+    public String editar(@PathVariable Integer id, Model model, HttpSession session) {
+        Compra compra = compraService.cargarParaEditar(id);
+        model.addAttribute("compra", compra);
+        model.addAttribute("modalAbrir", "editar");
+        model.addAttribute("compraSinProductos", compra.getDetalles().isEmpty());
+        cargarListas(model, null, "asc", session);
+        return "compras";
     }
 
     @PostMapping("/compras/anular/{id}")
-    public String anular(
-            @PathVariable Integer id,
-            RedirectAttributes redirectAttributes) {
-
-        try {
-            compraService.anularCompra(id);
-            redirectAttributes.addFlashAttribute(
-                    "mensaje", "Compra anulada correctamente. Su stock fue retirado del inventario.");
-        } catch (CompraException | IllegalArgumentException | IllegalStateException e) {
-            // Mensajes de negocio (compra inexistente, ya anulada, lote con ventas...)
-            redirectAttributes.addFlashAttribute("error", "No se pudo anular la compra: " + e.getMessage());
-        } catch (RuntimeException e) {
-            log.error("Error al anular la compra {}", id, e);
-            redirectAttributes.addFlashAttribute("error", "No se pudo anular la compra. Intenta nuevamente.");
-        }
-
+    public String anular(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
+        compraService.anularCompra(id);
+        redirectAttributes.addFlashAttribute(
+                "mensaje", "Compra anulada correctamente. Su stock fue retirado del inventario.");
         return "redirect:/compras";
     }
 

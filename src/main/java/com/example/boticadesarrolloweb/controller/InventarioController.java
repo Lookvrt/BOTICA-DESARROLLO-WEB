@@ -13,13 +13,13 @@ import com.example.boticadesarrolloweb.service.UsuarioService;
 import com.example.boticadesarrolloweb.util.FechaBotica;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import com.example.boticadesarrolloweb.exception.NegocioException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -28,7 +28,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@Slf4j
 @Controller
 @RequestMapping("/inventario")
 @RequiredArgsConstructor
@@ -91,69 +90,60 @@ public class InventarioController {
                           @RequestParam(defaultValue = "0") Integer requiereReceta,
                           RedirectAttributes redirectAttributes) {
 
-        try {
-            CategoriaEntity categoria = categoriaService.buscarPorId(idCategoria)
-                    .filter(c -> c.getEstado() != null && c.getEstado() == 1)
-                    .orElseThrow(() -> new IllegalArgumentException("Categoría no válida"));
+        CategoriaEntity categoria = categoriaService.buscarPorId(idCategoria)
+                .filter(c -> c.getEstado() != null && c.getEstado() == 1)
+                .orElseThrow(() -> new NegocioException("Categoría no válida"));
 
-            boolean esNuevo = (idProducto == null || idProducto == 0);
+        boolean esNuevo = (idProducto == null || idProducto == 0);
 
-            if (esNuevo) {
-                String codigoFinal = (codigo != null && !codigo.isBlank())
-                        ? codigo.trim().toUpperCase()
-                        : productoService.generarSiguienteCodigo();
+        if (esNuevo) {
+            String codigoFinal = (codigo != null && !codigo.isBlank())
+                    ? codigo.trim().toUpperCase()
+                    : productoService.generarSiguienteCodigo();
 
-                ProductoEntity nuevo = ProductoEntity.builder()
-                        .codigo(codigoFinal)
-                        .nombre(nombre.trim())
-                        .principioActivo(principioActivo)
-                        .concentracion(concentracion)
-                        .presentacion(presentacion)
-                        .categoria(categoria)
-                        .precioCompra(precioCompra)
-                        .precioVenta(precioVenta)
-                        .stockMinimo(stockMinimo)
-                        .requiereReceta(requiereReceta)
-                        .estado(1)
-                        .build();
+            ProductoEntity nuevo = ProductoEntity.builder()
+                    .codigo(codigoFinal)
+                    .nombre(nombre.trim())
+                    .principioActivo(principioActivo)
+                    .concentracion(concentracion)
+                    .presentacion(presentacion)
+                    .categoria(categoria)
+                    .precioCompra(precioCompra)
+                    .precioVenta(precioVenta)
+                    .stockMinimo(stockMinimo)
+                    .requiereReceta(requiereReceta)
+                    .estado(1)
+                    .build();
 
-                productoService.crear(nuevo);
-                redirectAttributes.addFlashAttribute("mensajeExito",
-                        "Producto '" + nuevo.getNombre() + "' registrado correctamente con código " + nuevo.getCodigo() + ".");
+            productoService.crear(nuevo);
+            redirectAttributes.addFlashAttribute("mensaje",
+                    "Producto '" + nuevo.getNombre() + "' registrado correctamente con código " + nuevo.getCodigo() + ".");
 
-            } else {
-                ProductoEntity actual = productoService.buscarPorId(idProducto)
-                        .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado"));
+        } else {
+            ProductoEntity actual = productoService.buscarPorId(idProducto)
+                    .orElseThrow(() -> new NegocioException("Producto no encontrado"));
 
-                if (codigo != null && !codigo.isBlank()) {
-                    String nuevoCodigo = codigo.trim().toUpperCase();
-                    if (!nuevoCodigo.equals(actual.getCodigo())) {
-                        productoService.validarCodigoDisponible(nuevoCodigo, actual.getIdProducto());
-                        actual.setCodigo(nuevoCodigo);
-                    }
+            if (codigo != null && !codigo.isBlank()) {
+                String nuevoCodigo = codigo.trim().toUpperCase();
+                if (!nuevoCodigo.equals(actual.getCodigo())) {
+                    productoService.validarCodigoDisponible(nuevoCodigo, actual.getIdProducto());
+                    actual.setCodigo(nuevoCodigo);
                 }
-
-                actual.setNombre(nombre.trim());
-                actual.setPrincipioActivo(principioActivo);
-                actual.setConcentracion(concentracion);
-                actual.setPresentacion(presentacion);
-                actual.setCategoria(categoria);
-                actual.setPrecioCompra(precioCompra);
-                actual.setPrecioVenta(precioVenta);
-                actual.setStockMinimo(stockMinimo);
-                actual.setRequiereReceta(requiereReceta);
-
-                productoService.actualizar(actual);
-                redirectAttributes.addFlashAttribute("mensajeExito",
-                        "Producto '" + actual.getNombre() + "' actualizado correctamente.");
             }
 
-        } catch (IllegalArgumentException e) {
-            redirectAttributes.addFlashAttribute("mensajeError", "No se pudo guardar el producto: " + e.getMessage());
-        } catch (Exception e) {
-            log.error("Error al guardar producto: {}", e.getMessage(), e);
-            redirectAttributes.addFlashAttribute("mensajeError",
-                    "No se pudo guardar el producto. Verifica los datos e intenta nuevamente.");
+            actual.setNombre(nombre.trim());
+            actual.setPrincipioActivo(principioActivo);
+            actual.setConcentracion(concentracion);
+            actual.setPresentacion(presentacion);
+            actual.setCategoria(categoria);
+            actual.setPrecioCompra(precioCompra);
+            actual.setPrecioVenta(precioVenta);
+            actual.setStockMinimo(stockMinimo);
+            actual.setRequiereReceta(requiereReceta);
+
+            productoService.actualizar(actual);
+            redirectAttributes.addFlashAttribute("mensaje",
+                    "Producto '" + actual.getNombre() + "' actualizado correctamente.");
         }
 
         return "redirect:/inventario";
@@ -162,19 +152,13 @@ public class InventarioController {
     // ─────────────────────────────────────────────────────────────
     // [3] Desactivar / Eliminar Producto (Soft Delete)
     // ─────────────────────────────────────────────────────────────
-    @PostMapping("/eliminar/{id}")
-    public String eliminar(@PathVariable("id") Integer idProducto,
-                           RedirectAttributes redirectAttributes) {
-        try {
-            ProductoEntity p = productoService.buscarPorId(idProducto).orElse(null);
-            if (p != null) {
-                productoService.eliminar(idProducto);
-                redirectAttributes.addFlashAttribute("mensajeExito",
-                        "Producto '" + p.getNombre() + "' retirado del inventario.");
-            }
-        } catch (Exception e) {
-            log.error("Error al eliminar producto {}: {}", idProducto, e.getMessage());
-            redirectAttributes.addFlashAttribute("mensajeError", "No se pudo eliminar el producto.");
+    @PostMapping("/eliminar")
+    public String eliminar(@RequestParam Integer idProducto, RedirectAttributes redirectAttributes) {
+        ProductoEntity p = productoService.buscarPorId(idProducto).orElse(null);
+        if (p != null) {
+            productoService.eliminar(idProducto);
+            redirectAttributes.addFlashAttribute("mensaje",
+                    "Producto '" + p.getNombre() + "' retirado del inventario.");
         }
         return "redirect:/inventario";
     }
@@ -222,23 +206,18 @@ public class InventarioController {
                                 @RequestParam("motivo") String motivo,
                                 HttpSession session, Authentication authentication,
                                 RedirectAttributes redirectAttributes) {
+        MotivoBaja motivoBaja;
         try {
-            MotivoBaja motivoBaja;
-            try {
-                motivoBaja = MotivoBaja.valueOf(motivo);
-            } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("El motivo de la baja no es válido.");
-            }
-            LoteEntity lote = loteService.darDeBaja(idLote, cantidad, motivoBaja, resolverIdUsuario(session, authentication));
-            redirectAttributes.addFlashAttribute("mensajeExito",
-                    "Baja registrada: " + cantidad + (cantidad == 1 ? " unidad" : " unidades") + " del lote "
-                            + lote.getNumeroLote() + " (" + motivoBaja.getDescripcion() + ").");
+            motivoBaja = MotivoBaja.valueOf(motivo);
         } catch (IllegalArgumentException e) {
-            redirectAttributes.addFlashAttribute("mensajeError", "No se pudo dar de baja el lote: " + e.getMessage());
-        } catch (Exception e) {
-            log.error("Error al dar de baja el lote {}: {}", idLote, e.getMessage(), e);
-            redirectAttributes.addFlashAttribute("mensajeError", "No se pudo dar de baja el lote.");
+            throw new NegocioException("El motivo de la baja no es válido.");
         }
+
+        LoteEntity lote = loteService.darDeBaja(idLote, cantidad, motivoBaja, resolverIdUsuario(session, authentication));
+        redirectAttributes.addFlashAttribute("mensaje",
+                "Baja registrada: " + cantidad + (cantidad == 1 ? " unidad" : " unidades") + " del lote "
+                        + lote.getNumeroLote() + " (" + motivoBaja.getDescripcion() + ").");
+
         return "redirect:/inventario";
     }
 
@@ -251,9 +230,9 @@ public class InventarioController {
             return usuarioService.buscarPorUsuario(authentication.getName())
                     .or(() -> usuarioService.buscarPorEmail(authentication.getName()))
                     .map(UsuarioEntity::getIdUsuario)
-                    .orElseThrow(() -> new IllegalArgumentException("No se pudo identificar al usuario de la sesión."));
+                    .orElseThrow(() -> new NegocioException("No se pudo identificar al usuario de la sesión."));
         }
-        throw new IllegalArgumentException("No se pudo identificar al usuario de la sesión.");
+        throw new NegocioException("No se pudo identificar al usuario de la sesión.");
     }
 
     // ─────────────────────────────────────────────────────────────

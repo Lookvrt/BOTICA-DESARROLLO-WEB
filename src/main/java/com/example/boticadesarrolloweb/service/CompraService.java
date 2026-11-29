@@ -10,6 +10,7 @@ import com.example.boticadesarrolloweb.util.FechaBotica;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.boticadesarrolloweb.exception.CompraException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -53,13 +54,6 @@ public class CompraService {
         this.alertaService = alertaService;
         this.bloqueoService = bloqueoService;
         this.bajaLoteRepository = bajaLoteRepository;
-    }
-
-    /** Error de validación de negocio cuyo mensaje se muestra al usuario. */
-    public static class CompraException extends RuntimeException {
-        public CompraException(String mensaje) {
-            super(mensaje);
-        }
     }
 
     /** Resultado del buscador de productos del modal de compra. */
@@ -474,19 +468,18 @@ public class CompraService {
      */
     @Transactional
     public void anularCompra(Integer id) {
-        CompraEntity compra = compraRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("La compra no existe."));
+        CompraEntity compra = compraRepository.findById(id).orElseThrow(() -> new CompraException("La compra no existe."));
         bloqueoService.bloquear(compra);
 
         if (compra.getEstado() == EstadoCompra.ANULADA) {
-            throw new IllegalStateException("La compra ya está anulada.");
+            throw new CompraException("La compra ya está anulada.");
         }
 
         List<DetalleCompraEntity> detalles = detalleCompraRepository.findByCompraConLote(id);
-        bloqueoService.bloquearLotes(detalles.stream().map(DetalleCompraEntity::getLote).toList());
         for (DetalleCompraEntity d : detalles) {
             LoteEntity lote = d.getLote();
             if (lote.getStockActual() < d.getCantidad()) {
-                throw new IllegalStateException("del lote " + lote.getNumeroLote() + " (" + d.getProducto().getNombre()
+                throw new CompraException("No se pudo anular la compra: del lote " + lote.getNumeroLote() + " (" + d.getProducto().getNombre()
                         + ") ya salieron " + salidasDelLote(lote) + ".");
             }
         }

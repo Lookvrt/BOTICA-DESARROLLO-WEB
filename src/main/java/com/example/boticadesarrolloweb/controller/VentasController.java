@@ -7,11 +7,11 @@ import com.example.boticadesarrolloweb.model.Venta;
 import com.example.boticadesarrolloweb.service.ClienteService;
 import com.example.boticadesarrolloweb.service.GestionVentaService;
 import com.example.boticadesarrolloweb.service.PuntoVentaService;
-import com.example.boticadesarrolloweb.service.PuntoVentaService.VentaException;
+import com.example.boticadesarrolloweb.exception.NegocioException;
+import com.example.boticadesarrolloweb.exception.VentaException;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -25,7 +25,6 @@ import java.util.List;
  * Módulo Ventas (/ventas): listado de todas las ventas y facturas a clientes.
  * El Punto de Venta (/punto-de-venta) sigue siendo la caja rápida con boleta.
  */
-@Slf4j
 @Controller
 @RequiredArgsConstructor
 @RequestMapping("/ventas")
@@ -67,19 +66,13 @@ public class VentasController {
     }
 
     @GetMapping("/editar/{id}")
-    public String editar(@PathVariable Integer id, HttpSession session,
-                         Model model, RedirectAttributes redirectAttributes) {
-        try {
-            Venta venta = gestionVentaService.cargarParaEditar(id);
-            model.addAttribute("venta", venta);
-            model.addAttribute("modalAbrir", "editar");
-            model.addAttribute("ventaSinProductos", venta.getDetalles().isEmpty());
-            cargarListado(model, null, session);
-            return "ventas";
-        } catch (VentaException e) {
-            redirectAttributes.addFlashAttribute("error", e.getMessage());
-            return "redirect:/ventas";
-        }
+    public String editar(@PathVariable Integer id, HttpSession session, Model model) {
+        Venta venta = gestionVentaService.cargarParaEditar(id);
+        model.addAttribute("venta", venta);
+        model.addAttribute("modalAbrir", "editar");
+        model.addAttribute("ventaSinProductos", venta.getDetalles().isEmpty());
+        cargarListado(model, null, session);
+        return "ventas";
     }
 
     @GetMapping("/api/productos")
@@ -101,12 +94,8 @@ public class VentasController {
                     ? "Factura " + guardada.getNumeroComprobante() + " registrada por S/ " + guardada.getTotal() + "."
                     : "Venta " + guardada.getNumeroComprobante() + " actualizada. Total: S/ " + guardada.getTotal() + ".");
             return "redirect:/ventas";
-        } catch (VentaException e) {
+        } catch (NegocioException e) {
             return volverAlFormulario(venta, session, model, e.getMessage());
-        } catch (RuntimeException e) {
-            log.error("Error al guardar venta", e);
-            redirectAttributes.addFlashAttribute("error", "No se pudo guardar la venta. Intente nuevamente.");
-            return "redirect:/ventas";
         }
     }
 
@@ -123,12 +112,8 @@ public class VentasController {
 
     @PostMapping("/anular/{id}")
     public String anular(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
-        try {
-            gestionVentaService.anular(id);
-            redirectAttributes.addFlashAttribute("mensaje", "Venta anulada. Sus unidades volvieron al inventario.");
-        } catch (VentaException e) {
-            redirectAttributes.addFlashAttribute("error", e.getMessage());
-        }
+        gestionVentaService.anular(id);
+        redirectAttributes.addFlashAttribute("mensaje", "Venta anulada. Sus unidades volvieron al inventario.");
         return "redirect:/ventas";
     }
 

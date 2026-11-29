@@ -15,6 +15,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.http.MediaType;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import org.springframework.transaction.annotation.Transactional;
@@ -130,6 +132,32 @@ class VentasClientesControllerTest {
                 .andExpect(model().attribute("modalAbrir", "nuevo"))
                 .andExpect(model().attribute("error", containsString("cliente")))
                 .andExpect(content().string(containsString(p.nombre())));
+    }
+
+    // ── Errores de negocio resueltos por el GlobalExceptionHandler (sin try/catch en el controlador) ──
+
+    @Test
+    void anularVentaInexistenteVuelveALaListaConElMensaje() throws Exception {
+        mvc.perform(post("/ventas/anular/999999").session(session).with(ADMIN).param("_csrf", csrf))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/ventas"))
+                .andExpect(flash().attribute("error", "La venta no existe."));
+    }
+
+    @Test
+    void editarVentaInexistenteVuelveALaLista() throws Exception {
+        mvc.perform(get("/ventas/editar/999999").session(session).with(ADMIN))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/ventas"))
+                .andExpect(flash().attribute("error", "La venta no existe."));
+    }
+
+    @Test
+    void registrarVentaConCarritoVacioResponde400ConJson() throws Exception {
+        mvc.perform(post("/punto-de-venta/api/registrar").session(session).with(ADMIN).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"items\":[]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("El carrito está vacío.")));
     }
 
     @Test

@@ -4,7 +4,6 @@ import com.example.boticadesarrolloweb.entity.ProveedorEntity;
 import com.example.boticadesarrolloweb.model.Proveedor;
 import com.example.boticadesarrolloweb.service.ProveedorService;
 import jakarta.validation.Valid;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -14,8 +13,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import com.example.boticadesarrolloweb.exception.NegocioException;
 
-@Slf4j
 @Controller
 public class ProveedoresController {
 
@@ -56,16 +55,12 @@ public class ProveedoresController {
                     "mensaje", proveedor.getIdProveedor() == null
                             ? "Proveedor registrado correctamente."
                             : "Proveedor actualizado correctamente.");
-        } catch (IllegalArgumentException e) {
+        } catch (NegocioException e) {
             resultado.rejectValue("ruc", "duplicate.proveedor.ruc", e.getMessage());
             model.addAttribute("proveedores", proveedorService.listarProveedores(null, "asc"));
             model.addAttribute("modalAbrir", proveedor.getIdProveedor() == null ? "nuevo" : "editar");
             model.addAttribute("error", e.getMessage());
             return "proveedores";
-        } catch (Exception e) {
-            log.error("Error al guardar proveedor", e);
-            redirectAttributes.addFlashAttribute(
-                    "error", "No se pudo guardar el proveedor. Verifica los datos e intenta nuevamente.");
         }
 
         return "redirect:/proveedores";
@@ -96,17 +91,9 @@ public class ProveedoresController {
     }
 
     @PostMapping("/proveedores/eliminar/{id}")
-    public String eliminar(
-            @PathVariable Integer id,
-            RedirectAttributes redirectAttributes) {
-
-        try {
-            proveedorService.eliminarProveedor(id);
-            redirectAttributes.addFlashAttribute("mensaje", "Proveedor eliminado correctamente.");
-        } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "No se puede eliminar el proveedor porque tiene compras o registros asociados.");
-        }
-
+    public String eliminar(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
+        proveedorService.eliminarProveedor(id);
+        redirectAttributes.addFlashAttribute("mensaje", "Proveedor eliminado correctamente.");
         return "redirect:/proveedores";
     }
 }

@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.boticadesarrolloweb.exception.CompraException;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -160,7 +160,7 @@ class CompraServiceTest {
         d.setCantidad(d.getStockMinimo()); // igual al mínimo: no permitido
         d.setFechaVencimiento(FechaBotica.hoy().plusYears(1));
 
-        var ex = assertThrows(CompraService.CompraException.class,
+        var ex = assertThrows(CompraException.class,
                 () -> compraService.guardarCompra(cabecera(List.of(d))));
         assertTrue(ex.getMessage().contains("mayor a su stock mínimo"));
     }
@@ -214,12 +214,12 @@ class CompraServiceTest {
         assertEquals(4, edicion.getDetalles().get(0).getCantidadVendida());
 
         edicion.getDetalles().get(0).setCantidad(3);
-        var ex = assertThrows(CompraService.CompraException.class, () -> compraService.guardarCompra(edicion));
+        var ex = assertThrows(CompraException.class, () -> compraService.guardarCompra(edicion));
         assertTrue(ex.getMessage().contains("no puede ser menor a 4"));
 
         Compra sinLinea = compraService.cargarParaEditar(creada.getIdCompra());
         sinLinea.setDetalles(new ArrayList<>(List.of(linea(productoRepository.findAll().stream().filter(prod -> prod.getEstado() == 1).toList().get(1), 2, "1.00"))));
-        var ex2 = assertThrows(CompraService.CompraException.class, () -> compraService.guardarCompra(sinLinea));
+        var ex2 = assertThrows(CompraException.class, () -> compraService.guardarCompra(sinLinea));
         assertTrue(ex2.getMessage().contains("No se puede quitar"));
     }
 
@@ -241,7 +241,7 @@ class CompraServiceTest {
 
     @Test
     void rechazaCompraSinProductos() {
-        assertThrows(CompraService.CompraException.class,
+        assertThrows(CompraException.class,
                 () -> compraService.guardarCompra(cabecera(List.of())));
     }
 }

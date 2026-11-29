@@ -5,7 +5,7 @@ import com.example.boticadesarrolloweb.enums.EstadoVenta;
 import com.example.boticadesarrolloweb.model.DetalleVenta;
 import com.example.boticadesarrolloweb.model.Venta;
 import com.example.boticadesarrolloweb.repository.*;
-import com.example.boticadesarrolloweb.service.PuntoVentaService.VentaException;
+import com.example.boticadesarrolloweb.exception.VentaException;
 import com.example.boticadesarrolloweb.util.FechaBotica;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.boticadesarrolloweb.exception.NegocioException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -77,7 +78,7 @@ class LoteBajaServiceTest {
     void motivoVencidoSoloAplicaALotesVencidos() {
         LoteEntity l = lote(FechaBotica.hoy().plusYears(1), 10);
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(NegocioException.class,
                 () -> loteService.darDeBaja(l.getIdLote(), 1, MotivoBaja.VENCIDO, idAdmin()));
         assertEquals(10, loteRepository.findById(l.getIdLote()).orElseThrow().getStockActual());
     }
@@ -86,7 +87,7 @@ class LoteBajaServiceTest {
     void noPermiteRetirarMasUnidadesQueElStock() {
         LoteEntity l = lote(FechaBotica.hoy().plusYears(1), 10);
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(NegocioException.class,
                 () -> loteService.darDeBaja(l.getIdLote(), 11, MotivoBaja.DANADO, idAdmin()));
         assertEquals(0, bajaLoteRepository.sumCantidadByLote(l.getIdLote()));
     }

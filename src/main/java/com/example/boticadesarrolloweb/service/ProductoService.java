@@ -9,9 +9,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.boticadesarrolloweb.exception.NegocioException;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -69,11 +69,11 @@ public class ProductoService {
         return productoRepository.contarPorCodigo(codigo.trim().toUpperCase(), 0) > 0;
     }
 
-    /** Lanza IllegalArgumentException si otro producto, activo o dado de baja, ya usa el código. */
+    /** Lanza NegocioException si otro producto, activo o dado de baja, ya usa el código. */
     @Transactional(readOnly = true)
     public void validarCodigoDisponible(String codigo, Integer idExcluir) {
         if (productoRepository.contarPorCodigo(codigo, idExcluir != null ? idExcluir : 0) > 0) {
-            throw new IllegalArgumentException("El código " + codigo
+            throw new NegocioException("El código " + codigo
                     + " ya está en uso (puede pertenecer a un producto dado de baja).");
         }
     }
@@ -112,7 +112,7 @@ public class ProductoService {
             actual.setStockMinimo(producto.getStockMinimo());
             actual.setRequiereReceta(producto.getRequiereReceta() != null ? producto.getRequiereReceta() : 0);
             return productoRepository.save(actual);
-        }).orElseThrow(() -> new IllegalArgumentException("Producto no encontrado con ID: " + producto.getIdProducto()));
+        }).orElseThrow(() -> new NegocioException("Producto no encontrado con ID: " + producto.getIdProducto()));
     }
 
     @Transactional

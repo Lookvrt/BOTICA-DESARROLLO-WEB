@@ -17,9 +17,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.boticadesarrolloweb.exception.ClienteException;
+import com.example.boticadesarrolloweb.exception.VentaException;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -82,7 +83,7 @@ public class GestionVentaServiceTest {
     @Test
     void clienteConRucRepetidoSeRechaza() {
         ClienteEntity c = cliente();
-        var ex = assertThrows(ClienteService.ClienteException.class, () -> clienteService.guardar(
+        var ex = assertThrows(ClienteException.class, () -> clienteService.guardar(
                 Cliente.builder().ruc(c.getRuc()).razonSocial("Otra").build()));
         assertTrue(ex.getMessage().contains("Ya existe un cliente"));
     }
@@ -124,7 +125,7 @@ public class GestionVentaServiceTest {
     @Test
     void facturaSinClienteSeRechaza() {
         ProductoVenta p = productoConStock(1);
-        var ex = assertThrows(PuntoVentaService.VentaException.class,
+        var ex = assertThrows(VentaException.class,
                 () -> gestionVentaService.guardar(factura(null, p.idProducto(), 1), idAdmin()));
         assertTrue(ex.getMessage().contains("cliente"));
     }
@@ -171,7 +172,7 @@ public class GestionVentaServiceTest {
         em.flush();
         assertEquals(antes, stock(p.idProducto()));
         assertEquals(EstadoVenta.ANULADA, ventaRepository.findById(venta.getIdVenta()).orElseThrow().getEstado());
-        assertThrows(PuntoVentaService.VentaException.class, () -> gestionVentaService.cargarParaEditar(venta.getIdVenta()));
+        assertThrows(VentaException.class, () -> gestionVentaService.cargarParaEditar(venta.getIdVenta()));
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.example.boticadesarrolloweb.repository.VentaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.boticadesarrolloweb.exception.ClienteException;
 
 import java.util.List;
 
@@ -16,13 +17,6 @@ public class ClienteService {
 
     private final ClienteRepository clienteRepository;
     private final VentaRepository ventaRepository;
-
-    /** Error de negocio cuyo mensaje se muestra al usuario. */
-    public static class ClienteException extends RuntimeException {
-        public ClienteException(String mensaje) {
-            super(mensaje);
-        }
-    }
 
     @Transactional(readOnly = true)
     public List<ClienteEntity> listar(String query, String orden) {

@@ -49,11 +49,7 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 
             log.info("Inicio de sesión exitoso con Google para: {} (Rol: {})", email, usuario.getRol());
 
-            String targetUrl = switch (usuario.getRol()) {
-                case ADMINISTRADOR -> "/dashboard";
-                case ALMACENERO -> "/alertas";
-                case VENDEDOR -> "/punto-de-venta";
-            };
+            String targetUrl = usuario.getRol().rutaInicio();
 
             getRedirectStrategy().sendRedirect(request, response, targetUrl);
         } else {

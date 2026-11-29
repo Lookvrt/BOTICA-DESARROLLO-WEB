@@ -25,15 +25,15 @@
         </div>
 
         <!-- Alertas Flash -->
-        <div th:if="${mensajeExito}" class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 mb-3 shadow-sm rounded-3" role="alert">
+        <div th:if="${mensaje}" class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 mb-3 shadow-sm rounded-3" role="alert">
             <i class="bi bi-check-circle-fill fs-5"></i>
-            <span th:text="${mensajeExito}">Operación realizada con éxito.</span>
+            <span th:text="${mensaje}">Operación realizada con éxito.</span>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
 
-        <div th:if="${mensajeError}" class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 mb-3 shadow-sm rounded-3" role="alert">
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 mb-3 shadow-sm rounded-3" role="alert">
             <i class="bi bi-exclamation-triangle-fill fs-5"></i>
-            <span th:text="${mensajeError}">Ocurrió un error.</span>
+            <span th:text="${error}">Ocurrió un error.</span>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
 

@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.boticadesarrolloweb.exception.VentaException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -38,13 +39,6 @@ public class PuntoVentaService {
     private final VentaRepository ventaRepository;
     private final DetalleVentaRepository detalleVentaRepository;
     private final UsuarioRepository usuarioRepository;
-
-    /** Error de negocio cuyo mensaje se muestra tal cual al cajero. */
-    public static class VentaException extends RuntimeException {
-        public VentaException(String mensaje) {
-            super(mensaje);
-        }
-    }
 
     @Transactional(readOnly = true)
     public List<ProductoVenta> buscarProductos(String q) {

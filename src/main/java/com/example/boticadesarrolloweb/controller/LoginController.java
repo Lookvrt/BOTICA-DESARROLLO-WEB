@@ -22,7 +22,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
+import com.example.boticadesarrolloweb.enums.Rol;
+import java.util.Optional;
 import java.util.List;
 
 /**
@@ -131,17 +132,13 @@ public class LoginController {
     private String redireccionarPorRol(Authentication authentication) {
         if (authentication == null) return "redirect:/login";
 
-        for (GrantedAuthority authority : authentication.getAuthorities()) {
-            String role = authority.getAuthority();
-            if ("ROLE_ADMINISTRADOR".equals(role)) {
-                return "redirect:/dashboard";
-            } else if ("ROLE_ALMACENERO".equals(role)) {
-                return "redirect:/compras";
-            } else if ("ROLE_VENDEDOR".equals(role)) {
-                return "redirect:/punto-de-venta";
-            }
-        }
-        return "redirect:/login";
+        return authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .map(Rol::desdeAutoridad)
+                .flatMap(Optional::stream)
+                .findFirst()
+                .map(Rol::redireccion)
+                .orElse("redirect:/login");
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -174,11 +171,7 @@ public class LoginController {
 
             log.info("Acceso directo sin 2FA para '{}' (Rol: {})", usuario.getUsuario(), usuario.getRol());
 
-            return switch (usuario.getRol()) {
-                case ADMINISTRADOR -> "redirect:/dashboard";
-                case ALMACENERO -> "redirect:/compras";
-                case VENDEDOR -> "redirect:/punto-de-venta";
-            };
+            return usuario.getRol().redireccion();
         }
 
         if (usuario.getEmail() == null) {
@@ -276,11 +269,7 @@ public class LoginController {
             session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, sc);
 
             // Redirigir según rol
-            return switch (usuario.getRol()) {
-                case ADMINISTRADOR -> "redirect:/dashboard";
-                case ALMACENERO -> "redirect:/compras";
-                case VENDEDOR -> "redirect:/punto-de-venta";
-            };
+            return usuario.getRol().redireccion();
         }
 
         return "redirect:/verificar-otp?error=true";

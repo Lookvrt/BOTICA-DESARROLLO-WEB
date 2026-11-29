@@ -7,10 +7,9 @@ import com.example.boticadesarrolloweb.model.PuntoVentaDto.VentaRequest;
 import com.example.boticadesarrolloweb.model.PuntoVentaDto.VentaResponse;
 import com.example.boticadesarrolloweb.repository.UsuarioRepository;
 import com.example.boticadesarrolloweb.service.PuntoVentaService;
-import com.example.boticadesarrolloweb.service.PuntoVentaService.VentaException;
+import com.example.boticadesarrolloweb.exception.VentaException;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -21,7 +20,6 @@ import com.example.boticadesarrolloweb.service.ProductoService;
 import java.util.List;
 import java.util.Map;
 
-@Slf4j
 @Controller
 @RequiredArgsConstructor
 public class PuntoDeVentaController {
@@ -48,39 +46,30 @@ public class PuntoDeVentaController {
         return puntoVentaService.buscarProductos(q);
     }
 
+    /** Los errores (VentaException → 400, inesperados → 500) los responde el GlobalExceptionHandler como JSON. */
     @PostMapping("/punto-de-venta/api/registrar")
     @ResponseBody
-    public ResponseEntity<?> registrar(@RequestBody VentaRequest request,
-                                       HttpSession session,
-                                       Authentication authentication) {
-        Integer idUsuario = resolverUsuario(session, authentication);
-        if (idUsuario == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo identificar al usuario de la sesión."));
-        }
-        try {
-            VentaResponse respuesta = puntoVentaService.registrarVenta(request, idUsuario);
-            return ResponseEntity.ok(respuesta);
-        } catch (VentaException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        } catch (Exception e) {
-            log.error("Error inesperado al registrar venta", e);
-            return ResponseEntity.internalServerError().body(Map.of("error", "No se pudo registrar la venta. Intente nuevamente."));
-        }
+    public VentaResponse registrar(@RequestBody VentaRequest request,
+                                   HttpSession session,
+                                   Authentication authentication) {
+        return puntoVentaService.registrarVenta(request, resolverUsuario(session, authentication));
     }
 
     /** ID del usuario logueado: primero de la sesión; si no está (p. ej. remember-me), por su nombre de usuario. */
+    private static final String MSG_USUARIO_NO_IDENTIFICADO = "No se pudo identificar al usuario de la sesión.";
+
     private Integer resolverUsuario(HttpSession session, Authentication authentication) {
         Object id = session.getAttribute("usuario_autenticado_id");
         if (id instanceof Integer idUsuario) {
             return idUsuario;
         }
         if (authentication == null) {
-            return null;
+            throw new VentaException(MSG_USUARIO_NO_IDENTIFICADO);
         }
         String nombre = authentication.getName();
         return usuarioRepository.findByUsuario(nombre)
                 .or(() -> usuarioRepository.findByEmail(nombre))
                 .map(u -> u.getIdUsuario())
-                .orElse(null);
+                .orElseThrow(() -> new VentaException(MSG_USUARIO_NO_IDENTIFICADO));
     }
 }

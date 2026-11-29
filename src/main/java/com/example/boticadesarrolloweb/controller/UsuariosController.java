@@ -5,7 +5,6 @@ import com.example.boticadesarrolloweb.enums.Rol;
 import com.example.boticadesarrolloweb.service.UsuarioService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.WebDataBinder;
@@ -18,7 +17,6 @@ import java.util.List;
  * Controlador para la gestión (CRUD) de usuarios del sistema.
  * Permite listar, buscar, registrar, editar y desactivar usuarios con roles.
  */
-@Slf4j
 @Controller
 @RequestMapping("/usuarios")
 @RequiredArgsConstructor
@@ -59,59 +57,51 @@ public class UsuariosController {
     @PostMapping("/guardar")
     public String guardar(@ModelAttribute UsuarioEntity usuario,
                           RedirectAttributes redirectAttributes) {
-        try {
-            boolean esNuevo = (usuario.getIdUsuario() == null || usuario.getIdUsuario() == 0);
+        boolean esNuevo = (usuario.getIdUsuario() == null || usuario.getIdUsuario() == 0);
 
-            if (esNuevo) {
-                if (usuarioService.existeUsuario(usuario.getUsuario().trim())) {
-                    redirectAttributes.addFlashAttribute("mensajeError",
-                            "El nombre de usuario '" + usuario.getUsuario() + "' ya está registrado.");
-                    return "redirect:/usuarios";
-                }
-
-                if (usuarioService.existeEmail(usuario.getEmail().trim())) {
-                    redirectAttributes.addFlashAttribute("mensajeError",
-                            "El correo electrónico '" + usuario.getEmail() + "' ya está registrado.");
-                    return "redirect:/usuarios";
-                }
-
-                if (usuario.getClave() == null || usuario.getClave().isBlank()) {
-                    redirectAttributes.addFlashAttribute("mensajeError",
-                            "Debe ingresar una contraseña para el nuevo usuario.");
-                    return "redirect:/usuarios";
-                }
-
-                usuarioService.crear(usuario);
-                redirectAttributes.addFlashAttribute("mensajeExito",
-                        "Usuario '" + usuario.getUsuario() + "' registrado exitosamente.");
-            } else {
-                UsuarioEntity actual = usuarioService.buscarPorId(usuario.getIdUsuario()).orElse(null);
-                if (actual != null) {
-                    if (!actual.getUsuario().equalsIgnoreCase(usuario.getUsuario().trim())
-                            && usuarioService.existeUsuario(usuario.getUsuario().trim())) {
-                        redirectAttributes.addFlashAttribute("mensajeError",
-                                "El nombre de usuario '" + usuario.getUsuario() + "' ya pertenece a otra persona.");
-                        return "redirect:/usuarios";
-                    }
-
-                    if (!actual.getEmail().equalsIgnoreCase(usuario.getEmail().trim())
-                            && usuarioService.existeEmail(usuario.getEmail().trim())) {
-                        redirectAttributes.addFlashAttribute("mensajeError",
-                                "El correo electrónico '" + usuario.getEmail() + "' ya pertenece a otra persona.");
-                        return "redirect:/usuarios";
-                    }
-                }
-
-                usuarioService.actualizar(usuario);
-                redirectAttributes.addFlashAttribute("mensajeExito",
-                        "Usuario '" + usuario.getUsuario() + "' actualizado exitosamente.");
+        if (esNuevo) {
+            if (usuarioService.existeUsuario(usuario.getUsuario().trim())) {
+                redirectAttributes.addFlashAttribute("error",
+                        "El nombre de usuario '" + usuario.getUsuario() + "' ya está registrado.");
+                return "redirect:/usuarios";
             }
-        } catch (IllegalArgumentException e) {
-            redirectAttributes.addFlashAttribute("mensajeError", "Error al guardar usuario: " + e.getMessage());
-        } catch (Exception e) {
-            log.error("Error al guardar usuario: {}", e.getMessage(), e);
-            redirectAttributes.addFlashAttribute("mensajeError",
-                    "No se pudo guardar el usuario. Verifica los datos e intenta nuevamente.");
+
+            if (usuarioService.existeEmail(usuario.getEmail().trim())) {
+                redirectAttributes.addFlashAttribute("error",
+                        "El correo electrónico '" + usuario.getEmail() + "' ya está registrado.");
+                return "redirect:/usuarios";
+            }
+
+            if (usuario.getClave() == null || usuario.getClave().isBlank()) {
+                redirectAttributes.addFlashAttribute("error",
+                        "Debe ingresar una contraseña para el nuevo usuario.");
+                return "redirect:/usuarios";
+            }
+
+            usuarioService.crear(usuario);
+            redirectAttributes.addFlashAttribute("mensaje",
+                    "Usuario '" + usuario.getUsuario() + "' registrado exitosamente.");
+        } else {
+            UsuarioEntity actual = usuarioService.buscarPorId(usuario.getIdUsuario()).orElse(null);
+            if (actual != null) {
+                if (!actual.getUsuario().equalsIgnoreCase(usuario.getUsuario().trim())
+                        && usuarioService.existeUsuario(usuario.getUsuario().trim())) {
+                    redirectAttributes.addFlashAttribute("error",
+                            "El nombre de usuario '" + usuario.getUsuario() + "' ya pertenece a otra persona.");
+                    return "redirect:/usuarios";
+                }
+
+                if (!actual.getEmail().equalsIgnoreCase(usuario.getEmail().trim())
+                        && usuarioService.existeEmail(usuario.getEmail().trim())) {
+                    redirectAttributes.addFlashAttribute("error",
+                            "El correo electrónico '" + usuario.getEmail() + "' ya pertenece a otra persona.");
+                    return "redirect:/usuarios";
+                }
+            }
+
+            usuarioService.actualizar(usuario);
+            redirectAttributes.addFlashAttribute("mensaje",
+                    "Usuario '" + usuario.getUsuario() + "' actualizado exitosamente.");
         }
 
         return "redirect:/usuarios";
@@ -124,20 +114,15 @@ public class UsuariosController {
     public String eliminar(@PathVariable("id") Integer id,
                            HttpSession session,
                            RedirectAttributes redirectAttributes) {
-        try {
-            Integer usuarioEnSesionId = (Integer) session.getAttribute("usuario_autenticado_id");
-            if (usuarioEnSesionId != null && usuarioEnSesionId.equals(id)) {
-                redirectAttributes.addFlashAttribute("mensajeError",
-                        "No puedes eliminar tu propia cuenta en sesión activa.");
-                return "redirect:/usuarios";
-            }
-
-            usuarioService.eliminar(id);
-            redirectAttributes.addFlashAttribute("mensajeExito", "Usuario eliminado correctamente.");
-        } catch (Exception e) {
-            log.error("Error al eliminar usuario: {}", e.getMessage(), e);
-            redirectAttributes.addFlashAttribute("mensajeError", "No se pudo eliminar el usuario.");
+        Integer usuarioEnSesionId = (Integer) session.getAttribute("usuario_autenticado_id");
+        if (usuarioEnSesionId != null && usuarioEnSesionId.equals(id)) {
+            redirectAttributes.addFlashAttribute("error",
+                    "No puedes eliminar tu propia cuenta en sesión activa.");
+            return "redirect:/usuarios";
         }
+
+        usuarioService.eliminar(id);
+        redirectAttributes.addFlashAttribute("mensaje", "Usuario eliminado correctamente.");
 
         return "redirect:/usuarios";
     }
@@ -146,18 +131,9 @@ public class UsuariosController {
     // [4] Desbloquear cuenta de usuario bloqueada por fuerza bruta (24h)
     // ─────────────────────────────────────────────────────────────
     @PostMapping("/desbloquear/{id}")
-    public String desbloquear(@PathVariable("id") Integer id,
-                              RedirectAttributes redirectAttributes) {
-        try {
-            usuarioService.desbloquear(id);
-            redirectAttributes.addFlashAttribute("mensajeExito", "Cuenta de usuario desbloqueada correctamente.");
-        } catch (IllegalArgumentException e) {
-            redirectAttributes.addFlashAttribute("mensajeError", "No se pudo desbloquear el usuario: " + e.getMessage());
-        } catch (Exception e) {
-            log.error("Error al desbloquear usuario: {}", e.getMessage(), e);
-            redirectAttributes.addFlashAttribute("mensajeError", "No se pudo desbloquear el usuario.");
-        }
-
+    public String desbloquear(@PathVariable("id") Integer id, RedirectAttributes redirectAttributes) {
+        usuarioService.desbloquear(id);
+        redirectAttributes.addFlashAttribute("mensaje", "Cuenta de usuario desbloqueada correctamente.");
         return "redirect:/usuarios";
     }
 }

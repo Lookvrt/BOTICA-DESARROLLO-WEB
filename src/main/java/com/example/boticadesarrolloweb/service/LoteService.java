@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.boticadesarrolloweb.exception.NegocioException;
 
 import java.util.Collection;
 import java.util.List;
@@ -41,27 +42,27 @@ public class LoteService {
     @Transactional
     public LoteEntity darDeBaja(Integer idLote, Integer cantidad, MotivoBaja motivo, Integer idUsuario) {
         if (motivo == null) {
-            throw new IllegalArgumentException("Indica el motivo de la baja.");
+            throw new NegocioException("Indica el motivo de la baja.");
         }
         if (cantidad == null || cantidad < 1) {
-            throw new IllegalArgumentException("La cantidad a dar de baja debe ser al menos 1.");
+            throw new NegocioException("La cantidad a dar de baja debe ser al menos 1.");
         }
         LoteEntity lote = loteRepository.findById(idLote)
-                .orElseThrow(() -> new IllegalArgumentException("El lote no existe."));
+                .orElseThrow(() -> new NegocioException("El lote no existe."));
         bloqueoService.bloquear(lote);
 
         int stock = lote.getStockActual() != null ? lote.getStockActual() : 0;
         if (stock == 0) {
-            throw new IllegalArgumentException("El lote ya no tiene stock.");
+            throw new NegocioException("El lote ya no tiene stock.");
         }
         if (cantidad > stock) {
-            throw new IllegalArgumentException("Solo quedan " + stock + " unidades en el lote.");
+            throw new NegocioException("Solo quedan " + stock + " unidades en el lote.");
         }
         if (motivo == MotivoBaja.VENCIDO && !lote.getFechaVencimiento().isBefore(FechaBotica.hoy())) {
-            throw new IllegalArgumentException("El motivo \"Vencido\" solo aplica a lotes vencidos.");
+            throw new NegocioException("El motivo \"Vencido\" solo aplica a lotes vencidos.");
         }
         UsuarioEntity usuario = usuarioRepository.findById(idUsuario)
-                .orElseThrow(() -> new IllegalArgumentException("No se pudo identificar al usuario de la sesión."));
+                .orElseThrow(() -> new NegocioException("No se pudo identificar al usuario de la sesión."));
 
         lote.setStockActual(stock - cantidad);
         bajaLoteRepository.save(BajaLoteEntity.builder()

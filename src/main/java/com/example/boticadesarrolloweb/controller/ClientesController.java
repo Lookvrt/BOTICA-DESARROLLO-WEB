@@ -2,7 +2,7 @@ package com.example.boticadesarrolloweb.controller;
 
 import com.example.boticadesarrolloweb.model.Cliente;
 import com.example.boticadesarrolloweb.service.ClienteService;
-import com.example.boticadesarrolloweb.service.ClienteService.ClienteException;
+import com.example.boticadesarrolloweb.exception.NegocioException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -36,16 +36,11 @@ public class ClientesController {
     }
 
     @GetMapping("/editar/{id}")
-    public String editar(@PathVariable Integer id, Model model, RedirectAttributes redirectAttributes) {
-        try {
-            model.addAttribute("cliente", clienteService.cargarParaEditar(id));
-            model.addAttribute("modalAbrir", "editar");
-            cargarListado(model, null, "asc");
-            return "clientes";
-        } catch (ClienteException e) {
-            redirectAttributes.addFlashAttribute("error", e.getMessage());
-            return "redirect:/clientes";
-        }
+    public String editar(@PathVariable Integer id, Model model) {
+        model.addAttribute("cliente", clienteService.cargarParaEditar(id));
+        model.addAttribute("modalAbrir", "editar");
+        cargarListado(model, null, "asc");
+        return "clientes";
     }
 
     @PostMapping("/guardar")
@@ -59,7 +54,7 @@ public class ClientesController {
             redirectAttributes.addFlashAttribute("mensaje", cliente.getIdCliente() == null
                     ? "Cliente registrado correctamente." : "Cliente actualizado correctamente.");
             return "redirect:/clientes";
-        } catch (ClienteException e) {
+        } catch (NegocioException e) {
             return volverAlFormulario(cliente, model, e.getMessage());
         }
     }
@@ -73,14 +68,10 @@ public class ClientesController {
 
     @PostMapping("/eliminar/{id}")
     public String eliminar(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
-        try {
-            boolean eliminado = clienteService.eliminar(id);
-            redirectAttributes.addFlashAttribute("mensaje", eliminado
-                    ? "Cliente eliminado correctamente."
-                    : "El cliente tiene ventas registradas, así que se desactivó en lugar de eliminarse.");
-        } catch (ClienteException e) {
-            redirectAttributes.addFlashAttribute("error", e.getMessage());
-        }
+        boolean eliminado = clienteService.eliminar(id);
+        redirectAttributes.addFlashAttribute("mensaje", eliminado
+                ? "Cliente eliminado correctamente."
+                : "El cliente tiene ventas registradas, así que se desactivó en lugar de eliminarse.");
         return "redirect:/clientes";
     }
 }

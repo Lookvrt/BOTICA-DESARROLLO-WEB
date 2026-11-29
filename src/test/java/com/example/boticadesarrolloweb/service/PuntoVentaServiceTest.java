@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.boticadesarrolloweb.exception.VentaException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -89,7 +90,7 @@ class PuntoVentaServiceTest {
     @Test
     void rechazaVentaSiNoHayStockSuficiente() {
         ProductoVenta p = productoConStock();
-        var ex = assertThrows(PuntoVentaService.VentaException.class, () ->
+        var ex = assertThrows(VentaException.class, () ->
                 puntoVentaService.registrarVenta(
                         new VentaRequest(MetodoPago.EFECTIVO, List.of(new ItemVenta(p.idProducto(), p.stock() + 1))),
                         idAdmin()));
@@ -98,7 +99,7 @@ class PuntoVentaServiceTest {
 
     @Test
     void rechazaCarritoVacio() {
-        assertThrows(PuntoVentaService.VentaException.class, () ->
+        assertThrows(VentaException.class, () ->
                 puntoVentaService.registrarVenta(new VentaRequest(MetodoPago.EFECTIVO, List.of()), idAdmin()));
     }
 }
