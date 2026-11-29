@@ -6,6 +6,7 @@ import com.example.boticadesarrolloweb.model.DetalleVenta;
 import com.example.boticadesarrolloweb.model.Venta;
 import com.example.boticadesarrolloweb.repository.*;
 import com.example.boticadesarrolloweb.service.PuntoVentaService.VentaException;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -95,7 +96,7 @@ public class GestionVentaService {
                     .build());
             linea.setCantidad(linea.getCantidad() + d.getCantidad());
         }
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = FechaBotica.hoy();
         porProducto.values().forEach(l -> {
             l.setSubtotal(l.getPrecioUnitario().multiply(BigDecimal.valueOf(l.getCantidad())));
             // Al editar, lo que ya tiene esta venta también se puede volver a vender
@@ -133,7 +134,7 @@ public class GestionVentaService {
         }
         if (form.getDetalles() == null) return;
         form.getDetalles().removeIf(d -> d == null || d.getIdProducto() == null);
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = FechaBotica.hoy();
         for (DetalleVenta d : form.getDetalles()) {
             productoRepository.findById(d.getIdProducto()).ifPresent(p -> {
                 d.setCodigoProducto(p.getCodigo());

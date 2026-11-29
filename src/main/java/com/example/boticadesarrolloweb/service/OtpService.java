@@ -2,6 +2,7 @@ package com.example.boticadesarrolloweb.service;
 
 import com.example.boticadesarrolloweb.entity.UsuarioEntity;
 import com.example.boticadesarrolloweb.repository.UsuarioRepository;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -58,7 +59,7 @@ public class OtpService {
             return null;
         }
         String otp = generarCodigoOtp();
-        LocalDateTime expiracion = LocalDateTime.now().plusMinutes(OTP_DURACION_MINUTOS);
+        LocalDateTime expiracion = FechaBotica.ahora().plusMinutes(OTP_DURACION_MINUTOS);
 
         usuarioRepository.guardarOtp(usuario.getIdUsuario(), otp, expiracion);
 
@@ -75,7 +76,7 @@ public class OtpService {
             return false;
         }
         LocalDateTime emitidoEn = usuario.getOtpExpiracion().minusMinutes(OTP_DURACION_MINUTOS);
-        return LocalDateTime.now().isBefore(emitidoEn.plus(ESPERA_REENVIO));
+        return FechaBotica.ahora().isBefore(emitidoEn.plus(ESPERA_REENVIO));
     }
 
     /**
@@ -107,7 +108,7 @@ public class OtpService {
      */
     public boolean validarOtp(UsuarioEntity usuario, String codigoIngresado) {
         if (usuario.getOtpCode() == null || usuario.getOtpExpiracion() == null
-                || !LocalDateTime.now().isBefore(usuario.getOtpExpiracion())) {
+                || !FechaBotica.ahora().isBefore(usuario.getOtpExpiracion())) {
             return false;
         }
 

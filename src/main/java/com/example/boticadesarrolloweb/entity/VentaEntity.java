@@ -2,6 +2,7 @@ package com.example.boticadesarrolloweb.entity;
 
 import com.example.boticadesarrolloweb.enums.EstadoVenta;
 import com.example.boticadesarrolloweb.enums.MetodoPago;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
@@ -57,7 +58,7 @@ public class VentaEntity {
     @PrePersist
     public void prePersist() {
         if (this.fechaVenta == null) {
-            this.fechaVenta = LocalDateTime.now(java.time.ZoneId.of("America/Lima"));
+            this.fechaVenta = FechaBotica.ahora();
         }
     }
 }

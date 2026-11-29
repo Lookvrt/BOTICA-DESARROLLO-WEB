@@ -10,6 +10,7 @@ import com.example.boticadesarrolloweb.model.PuntoVentaDto;
 import com.example.boticadesarrolloweb.model.PuntoVentaDto.ProductoVenta;
 import com.example.boticadesarrolloweb.model.Venta;
 import com.example.boticadesarrolloweb.repository.*;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import com.example.boticadesarrolloweb.validation.RucValido;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -65,7 +66,7 @@ public class GestionVentaServiceTest {
     }
 
     private int stock(Integer idProducto) {
-        return loteRepository.sumStockVendible(idProducto, LocalDate.now());
+        return loteRepository.sumStockVendible(idProducto, FechaBotica.hoy());
     }
 
     private Venta factura(Integer idCliente, Integer idProducto, int cantidad) {

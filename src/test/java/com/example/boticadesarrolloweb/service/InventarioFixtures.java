@@ -5,6 +5,7 @@ import com.example.boticadesarrolloweb.entity.ProductoEntity;
 import com.example.boticadesarrolloweb.repository.CategoriaRepository;
 import com.example.boticadesarrolloweb.repository.LoteRepository;
 import com.example.boticadesarrolloweb.repository.ProductoRepository;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -36,10 +37,10 @@ final class InventarioFixtures {
                 .stockMinimo(stockMinimo)
                 .build());
         if (vencidas > 0) {
-            lotes.save(lote(p, "VENC", LocalDate.now().minusDays(10), vencidas));
+            lotes.save(lote(p, "VENC", FechaBotica.hoy().minusDays(10), vencidas));
         }
         if (vigentes > 0) {
-            lotes.save(lote(p, "VIG", LocalDate.now().plusYears(1), vigentes));
+            lotes.save(lote(p, "VIG", FechaBotica.hoy().plusYears(1), vigentes));
         }
         return p;
     }
@@ -48,7 +49,7 @@ final class InventarioFixtures {
         return LoteEntity.builder()
                 .producto(p)
                 .numeroLote(prefijo + "-" + p.getIdProducto())
-                .fechaFabricacion(LocalDate.now().minusYears(2))
+                .fechaFabricacion(FechaBotica.hoy().minusYears(2))
                 .fechaVencimiento(vencimiento)
                 .cantidadInicial(unidades)
                 .stockActual(unidades)

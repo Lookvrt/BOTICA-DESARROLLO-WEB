@@ -3,6 +3,7 @@ package com.example.boticadesarrolloweb.service;
 import com.example.boticadesarrolloweb.entity.VentaEntity;
 import com.example.boticadesarrolloweb.enums.EstadoVenta;
 import com.example.boticadesarrolloweb.repository.VentaRepository;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,8 +24,8 @@ public class VentaService {
 
     @Transactional(readOnly = true)
     public BigDecimal obtenerVentasHoy() {
-        LocalDateTime inicioHoy = LocalDate.now().atStartOfDay();
-        LocalDateTime finHoy = LocalDate.now().atTime(LocalTime.MAX);
+        LocalDateTime inicioHoy = FechaBotica.hoy().atStartOfDay();
+        LocalDateTime finHoy = FechaBotica.hoy().atTime(LocalTime.MAX);
         return ventaRepository.sumarTotalPorRangoFechas(EstadoVenta.REGISTRADA, inicioHoy, finHoy);
     }
 
@@ -75,7 +76,7 @@ public class VentaService {
             mapaHoras.put(String.format("%02d:00", h), BigDecimal.ZERO);
         }
 
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = FechaBotica.hoy();
         List<Object[]> resultados = ventaRepository.obtenerVentasHoyPorHora(
                 hoy.atStartOfDay(),
                 hoy.atTime(LocalTime.MAX)
@@ -101,10 +102,10 @@ public class VentaService {
     @Transactional(readOnly = true)
     public Map<String, Object> obtenerVentasSemanalesGrafico() {
         Map<String, BigDecimal> mapaDias = new LinkedHashMap<>();
-        LocalDateTime desde = LocalDate.now().minusDays(6).atStartOfDay();
+        LocalDateTime desde = FechaBotica.hoy().minusDays(6).atStartOfDay();
 
         for (int i = 6; i >= 0; i--) {
-            LocalDate fecha = LocalDate.now().minusDays(i);
+            LocalDate fecha = FechaBotica.hoy().minusDays(i);
             mapaDias.put(fecha.toString(), BigDecimal.ZERO);
         }
 
@@ -125,10 +126,10 @@ public class VentaService {
     @Transactional(readOnly = true)
     public Map<String, Object> obtenerVentasMensualesGrafico() {
         Map<String, BigDecimal> mapaMes = new LinkedHashMap<>();
-        LocalDateTime desde = LocalDate.now().minusDays(29).atStartOfDay();
+        LocalDateTime desde = FechaBotica.hoy().minusDays(29).atStartOfDay();
 
         for (int i = 29; i >= 0; i--) {
-            LocalDate fecha = LocalDate.now().minusDays(i);
+            LocalDate fecha = FechaBotica.hoy().minusDays(i);
             mapaMes.put(fecha.toString().substring(5), BigDecimal.ZERO); // Formato MM-DD
         }
 

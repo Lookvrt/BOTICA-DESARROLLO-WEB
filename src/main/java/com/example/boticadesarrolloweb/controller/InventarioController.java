@@ -10,6 +10,7 @@ import com.example.boticadesarrolloweb.service.CategoriaService;
 import com.example.boticadesarrolloweb.service.LoteService;
 import com.example.boticadesarrolloweb.service.ProductoService;
 import com.example.boticadesarrolloweb.service.UsuarioService;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -262,7 +263,7 @@ public class InventarioController {
     @ResponseBody
     public ResponseEntity<?> obtenerLotesJson(@PathVariable("id") Integer id) {
         List<LoteEntity> lotes = loteService.listarPorProducto(id);
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = FechaBotica.hoy();
         Map<Integer, Integer> bajas = loteService.bajasPorLote(lotes.stream().map(LoteEntity::getIdLote).toList());
         List<Map<String, Object>> lotesDto = lotes.stream().map(l -> {
             Map<String, Object> item = new HashMap<>();

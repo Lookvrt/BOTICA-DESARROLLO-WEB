@@ -2,13 +2,13 @@ package com.example.boticadesarrolloweb.security;
 
 import com.example.boticadesarrolloweb.entity.UsuarioEntity;
 import com.example.boticadesarrolloweb.repository.UsuarioRepository;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.*;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -32,7 +32,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
         boolean accountNonLocked = true;
         if (usuario.getBloqueadoHasta() != null) {
-            if (LocalDateTime.now().isAfter(usuario.getBloqueadoHasta())) {
+            if (FechaBotica.ahora().isAfter(usuario.getBloqueadoHasta())) {
                 // Período de bloqueo de 24h expirado: desbloquear automáticamente
                 usuario.setIntentosFallidos(0);
                 usuario.setBloqueadoHasta(null);

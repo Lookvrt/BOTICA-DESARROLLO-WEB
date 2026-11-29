@@ -6,6 +6,7 @@ import com.example.boticadesarrolloweb.model.Compra;
 import com.example.boticadesarrolloweb.model.DetalleCompra;
 import com.example.boticadesarrolloweb.model.InventarioItemDto;
 import com.example.boticadesarrolloweb.repository.*;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -128,7 +129,7 @@ public class CompraService {
         }
         List<ProductoEntity> productos = productoRepository.buscarParaVenta(q.trim(), PageRequest.of(0, 20));
         Map<Integer, Integer> stock = loteRepository.stockVendiblePorProducto(
-                productos.stream().map(ProductoEntity::getIdProducto).toList(), LocalDate.now());
+                productos.stream().map(ProductoEntity::getIdProducto).toList(), FechaBotica.hoy());
         return productos.stream()
                 .map(p -> new ProductoCompra(p.getIdProducto(), p.getCodigo(), p.getNombre(), p.getPresentacion(),
                         p.getPrecioCompra(), stock.getOrDefault(p.getIdProducto(), 0), p.getStockMinimo()))
@@ -172,7 +173,7 @@ public class CompraService {
                 d.setCodigoProducto(p.getCodigo());
                 d.setNombreProducto(p.getNombre());
                 d.setStockMinimo(p.getStockMinimo());
-                d.setStockVendible(loteRepository.sumStockVendible(p.getIdProducto(), LocalDate.now()));
+                d.setStockVendible(loteRepository.sumStockVendible(p.getIdProducto(), FechaBotica.hoy()));
             });
             if (d.getIdDetalleCompra() != null) {
                 detalleCompraRepository.findById(d.getIdDetalleCompra())
@@ -216,7 +217,7 @@ public class CompraService {
         if (producto.getEstado() == null || producto.getEstado() != 1) {
             throw new CompraException("El producto \"" + producto.getNombre() + "\" está dado de baja y no se puede comprar.");
         }
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = FechaBotica.hoy();
 
         if (!productosVistos.add(producto.getIdProducto())) {
             throw new CompraException("El producto \"" + producto.getNombre() + "\" está repetido en la compra.");
@@ -274,7 +275,7 @@ public class CompraService {
                     .idLote(lote.getIdLote())
                     .codigoProducto(p.getCodigo())
                     .nombreProducto(p.getNombre())
-                    .stockVendible(loteRepository.sumStockVendible(p.getIdProducto(), LocalDate.now()))
+                    .stockVendible(loteRepository.sumStockVendible(p.getIdProducto(), FechaBotica.hoy()))
                     .stockMinimo(p.getStockMinimo())
                     .cantidad(d.getCantidad())
                     .precioUnitario(d.getPrecioUnitario())
@@ -383,7 +384,7 @@ public class CompraService {
         // 2. Líneas existentes modificadas y líneas nuevas
         Set<Integer> productosVistos = new HashSet<>();
         BigDecimal total = BigDecimal.ZERO;
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = FechaBotica.hoy();
 
         for (DetalleCompra d : enviados) {
             if (d.getIdDetalleCompra() == null) {

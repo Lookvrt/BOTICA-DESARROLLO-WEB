@@ -7,6 +7,7 @@ import com.example.boticadesarrolloweb.model.Compra;
 import com.example.boticadesarrolloweb.model.DetalleCompra;
 import com.example.boticadesarrolloweb.model.InventarioItemDto;
 import com.example.boticadesarrolloweb.repository.*;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,7 +57,7 @@ class CompraServiceTest {
                 .idProducto(p.getIdProducto())
                 .cantidad(cantidad)
                 .precioUnitario(new BigDecimal(precio))
-                .fechaVencimiento(LocalDate.now().plusYears(2))
+                .fechaVencimiento(FechaBotica.hoy().plusYears(2))
                 .build();
     }
 
@@ -157,7 +158,7 @@ class CompraServiceTest {
         assumeTrue(!alertas.isEmpty(), "No hay productos en alerta");
         DetalleCompra d = compraService.detallesDesdeAlertas(List.of(alertas.get(0).getProducto().getIdProducto())).get(0);
         d.setCantidad(d.getStockMinimo()); // igual al mínimo: no permitido
-        d.setFechaVencimiento(LocalDate.now().plusYears(1));
+        d.setFechaVencimiento(FechaBotica.hoy().plusYears(1));
 
         var ex = assertThrows(CompraService.CompraException.class,
                 () -> compraService.guardarCompra(cabecera(List.of(d))));

@@ -12,6 +12,7 @@ import com.example.boticadesarrolloweb.repository.DetalleVentaRepository;
 import com.example.boticadesarrolloweb.repository.LoteRepository;
 import com.example.boticadesarrolloweb.repository.UsuarioRepository;
 import com.example.boticadesarrolloweb.repository.VentaRepository;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,7 +56,7 @@ class PuntoVentaServiceTest {
     @Test
     void registraVentaYDescuentaStockFefo() {
         ProductoVenta p = productoConStock();
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = FechaBotica.hoy();
         int stockAntes = loteRepository.sumStockVendible(p.idProducto(), hoy);
 
         VentaResponse r = puntoVentaService.registrarVenta(

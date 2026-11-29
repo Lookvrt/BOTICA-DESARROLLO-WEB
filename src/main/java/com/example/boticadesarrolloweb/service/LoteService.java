@@ -7,13 +7,12 @@ import com.example.boticadesarrolloweb.enums.MotivoBaja;
 import com.example.boticadesarrolloweb.repository.BajaLoteRepository;
 import com.example.boticadesarrolloweb.repository.LoteRepository;
 import com.example.boticadesarrolloweb.repository.UsuarioRepository;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -58,7 +57,7 @@ public class LoteService {
         if (cantidad > stock) {
             throw new IllegalArgumentException("Solo quedan " + stock + " unidades en el lote.");
         }
-        if (motivo == MotivoBaja.VENCIDO && !lote.getFechaVencimiento().isBefore(LocalDate.now())) {
+        if (motivo == MotivoBaja.VENCIDO && !lote.getFechaVencimiento().isBefore(FechaBotica.hoy())) {
             throw new IllegalArgumentException("El motivo \"Vencido\" solo aplica a lotes vencidos.");
         }
         UsuarioEntity usuario = usuarioRepository.findById(idUsuario)
@@ -69,7 +68,7 @@ public class LoteService {
                 .lote(lote)
                 .cantidad(cantidad)
                 .motivo(motivo)
-                .fecha(LocalDateTime.now(VentaService.ZONA_LIMA))
+                .fecha(FechaBotica.ahora())
                 .usuario(usuario)
                 .build());
 

@@ -7,6 +7,7 @@ import com.example.boticadesarrolloweb.repository.BajaLoteRepository;
 import com.example.boticadesarrolloweb.repository.LoteRepository;
 import com.example.boticadesarrolloweb.repository.ProductoRepository;
 import com.example.boticadesarrolloweb.repository.UsuarioRepository;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -45,7 +46,7 @@ class LoteBajaServiceTest {
         return loteRepository.save(LoteEntity.builder()
                 .producto(p)
                 .numeroLote("TBAJA-" + System.nanoTime())
-                .fechaFabricacion(LocalDate.now().minusYears(1))
+                .fechaFabricacion(FechaBotica.hoy().minusYears(1))
                 .fechaVencimiento(vencimiento)
                 .cantidadInicial(stock)
                 .stockActual(stock)
@@ -55,7 +56,7 @@ class LoteBajaServiceTest {
 
     @Test
     void bajaParcialPorDanoDescuentaStockYRegistraLaBaja() {
-        LoteEntity l = lote(LocalDate.now().plusYears(1), 10);
+        LoteEntity l = lote(FechaBotica.hoy().plusYears(1), 10);
 
         loteService.darDeBaja(l.getIdLote(), 4, MotivoBaja.DANADO, idAdmin());
 
@@ -65,7 +66,7 @@ class LoteBajaServiceTest {
 
     @Test
     void loteVencidoSePuedeDarDeBajaCompleto() {
-        LoteEntity l = lote(LocalDate.now().minusDays(3), 5);
+        LoteEntity l = lote(FechaBotica.hoy().minusDays(3), 5);
 
         loteService.darDeBaja(l.getIdLote(), 5, MotivoBaja.VENCIDO, idAdmin());
 
@@ -74,7 +75,7 @@ class LoteBajaServiceTest {
 
     @Test
     void motivoVencidoSoloAplicaALotesVencidos() {
-        LoteEntity l = lote(LocalDate.now().plusYears(1), 10);
+        LoteEntity l = lote(FechaBotica.hoy().plusYears(1), 10);
 
         assertThrows(IllegalArgumentException.class,
                 () -> loteService.darDeBaja(l.getIdLote(), 1, MotivoBaja.VENCIDO, idAdmin()));
@@ -83,7 +84,7 @@ class LoteBajaServiceTest {
 
     @Test
     void noPermiteRetirarMasUnidadesQueElStock() {
-        LoteEntity l = lote(LocalDate.now().plusYears(1), 10);
+        LoteEntity l = lote(FechaBotica.hoy().plusYears(1), 10);
 
         assertThrows(IllegalArgumentException.class,
                 () -> loteService.darDeBaja(l.getIdLote(), 11, MotivoBaja.DANADO, idAdmin()));

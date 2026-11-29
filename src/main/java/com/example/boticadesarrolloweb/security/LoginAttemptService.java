@@ -2,6 +2,7 @@ package com.example.boticadesarrolloweb.security;
 
 import com.example.boticadesarrolloweb.entity.UsuarioEntity;
 import com.example.boticadesarrolloweb.repository.UsuarioRepository;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -9,7 +10,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.Optional;
@@ -100,7 +100,7 @@ public class LoginAttemptService {
                 usuario.setIntentosFallidos(intentos);
 
                 if (intentos >= MAX_INTENTOS) {
-                    usuario.setBloqueadoHasta(LocalDateTime.now().plusHours(DURACION_BLOQUEO_HORAS));
+                    usuario.setBloqueadoHasta(FechaBotica.ahora().plusHours(DURACION_BLOQUEO_HORAS));
                     usuarioRepository.save(usuario);
                     log.warn("🚨 Cuenta '{}' BLOQUEADA por {} horas tras {} intentos fallidos consecutivos.",
                             usuario.getUsuario(), DURACION_BLOQUEO_HORAS, intentos);

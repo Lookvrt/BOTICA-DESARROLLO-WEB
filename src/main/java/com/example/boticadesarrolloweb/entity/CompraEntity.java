@@ -1,6 +1,7 @@
 package com.example.boticadesarrolloweb.entity;
 
 import com.example.boticadesarrolloweb.enums.EstadoCompra;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
@@ -34,7 +35,7 @@ public class CompraEntity {
     @PrePersist
     protected void onCreate() {
         if (this.fechaCompra == null) {
-            this.fechaCompra = LocalDateTime.now();
+            this.fechaCompra = FechaBotica.ahora();
         }
     }
 

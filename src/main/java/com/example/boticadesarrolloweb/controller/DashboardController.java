@@ -5,6 +5,7 @@ import com.example.boticadesarrolloweb.model.InventarioItemDto;
 import com.example.boticadesarrolloweb.repository.CompraRepository;
 import com.example.boticadesarrolloweb.service.ProductoService;
 import com.example.boticadesarrolloweb.service.VentaService;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -35,7 +36,7 @@ public class DashboardController {
 
         BigDecimal ventasHoy = ventaService.obtenerVentasHoy();
 
-        YearMonth mesActual = YearMonth.now(VentaService.ZONA_LIMA);
+        YearMonth mesActual = YearMonth.from(FechaBotica.hoy());
         LocalDateTime inicioMes = mesActual.atDay(1).atStartOfDay();
         LocalDateTime finMes = mesActual.atEndOfMonth().atTime(LocalTime.MAX);
         BigDecimal comprasMes = compraRepository.sumarTotalPorRangoFechas(EstadoCompra.REGISTRADA, inicioMes, finMes);

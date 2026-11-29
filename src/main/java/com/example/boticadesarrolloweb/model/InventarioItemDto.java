@@ -2,6 +2,7 @@ package com.example.boticadesarrolloweb.model;
 
 import com.example.boticadesarrolloweb.entity.LoteEntity;
 import com.example.boticadesarrolloweb.entity.ProductoEntity;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import lombok.*;
 
 import java.time.LocalDate;
@@ -32,7 +33,7 @@ public class InventarioItemDto {
         int stock = lotes.stream()
                 .mapToInt(l -> l.getStockActual() != null ? l.getStockActual() : 0)
                 .sum();
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = FechaBotica.hoy();
         int stockVendible = lotes.stream()
                 .filter(l -> l.getFechaVencimiento() != null && !l.getFechaVencimiento().isBefore(hoy))
                 .mapToInt(l -> l.getStockActual() != null ? l.getStockActual() : 0)

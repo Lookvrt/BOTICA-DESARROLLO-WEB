@@ -1,6 +1,7 @@
 package com.example.boticadesarrolloweb.entity;
 
 import com.example.boticadesarrolloweb.enums.Rol;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
@@ -72,7 +73,7 @@ public class UsuarioEntity {
         if (bloqueadoHasta == null) {
             return false;
         }
-        return LocalDateTime.now().isBefore(bloqueadoHasta);
+        return FechaBotica.ahora().isBefore(bloqueadoHasta);
     }
 
     public boolean getCuentaBloqueada() {

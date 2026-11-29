@@ -8,6 +8,7 @@ import com.example.boticadesarrolloweb.model.PuntoVentaDto.ProductoVenta;
 import com.example.boticadesarrolloweb.model.PuntoVentaDto.VentaRequest;
 import com.example.boticadesarrolloweb.model.PuntoVentaDto.VentaResponse;
 import com.example.boticadesarrolloweb.repository.*;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -50,7 +51,7 @@ public class PuntoVentaService {
         if (q == null || q.isBlank()) {
             return List.of();
         }
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = FechaBotica.hoy();
         List<ProductoEntity> productos = productoRepository.buscarVendibles(q.trim(), hoy, PageRequest.of(0, MAX_RESULTADOS));
         Map<Integer, Integer> stock = loteRepository.stockVendiblePorProducto(
                 productos.stream().map(ProductoEntity::getIdProducto).toList(), hoy);
@@ -116,7 +117,7 @@ public class PuntoVentaService {
      */
     @Transactional
     public BigDecimal descontarStockFefo(VentaEntity venta, ProductoEntity producto, int cantidad, BigDecimal precio) {
-        List<LoteEntity> lotes = loteRepository.findLotesVendiblesParaVenta(producto.getIdProducto(), LocalDate.now());
+        List<LoteEntity> lotes = loteRepository.findLotesVendiblesParaVenta(producto.getIdProducto(), FechaBotica.hoy());
         int disponible = lotes.stream().mapToInt(LoteEntity::getStockActual).sum();
         if (disponible < cantidad) {
             throw new VentaException("Stock insuficiente para \"" + producto.getNombre()

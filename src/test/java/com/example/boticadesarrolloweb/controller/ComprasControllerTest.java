@@ -7,6 +7,7 @@ import com.example.boticadesarrolloweb.repository.ProductoRepository;
 import com.example.boticadesarrolloweb.repository.ProveedorRepository;
 import com.example.boticadesarrolloweb.repository.UsuarioRepository;
 import com.example.boticadesarrolloweb.service.AlertaService;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -102,7 +103,7 @@ class ComprasControllerTest {
         ProductoEntity a = productos.get(0), b = productos.get(1);
         int stockA = loteRepository.sumStockByProductoId(a.getIdProducto());
         int stockB = loteRepository.sumStockByProductoId(b.getIdProducto());
-        String venc = LocalDate.now().plusYears(2).toString();
+        String venc = FechaBotica.hoy().plusYears(2).toString();
 
         mvc.perform(formularioCompra()
                         .param("detalles[0].idProducto", a.getIdProducto().toString())
@@ -131,7 +132,7 @@ class ComprasControllerTest {
                         .param("detalles[0].cantidad", "4")
                         .param("detalles[0].precioUnitario", "1.50")
                         .param("detalles[0].numeroLote", "TEST-EDIT-1")
-                        .param("detalles[0].fechaVencimiento", LocalDate.now().plusYears(1).toString()))
+                        .param("detalles[0].fechaVencimiento", FechaBotica.hoy().plusYears(1).toString()))
                 .andExpect(status().is3xxRedirection());
         Integer idCompra = compraRepository.findAll().stream()
                 .filter(c -> "F001-TEST".equals(c.getNumeroComprobante()))
@@ -162,7 +163,7 @@ class ComprasControllerTest {
                         .param("detalles[0].cantidad", "5")
                         .param("detalles[0].precioUnitario", "1.00")
                         .param("detalles[0].numeroLote", loteExistente.get().getNumeroLote())
-                        .param("detalles[0].fechaVencimiento", LocalDate.now().plusYears(1).toString()))
+                        .param("detalles[0].fechaVencimiento", FechaBotica.hoy().plusYears(1).toString()))
                 .andExpect(status().isOk())
                 .andExpect(view().name("compras"))
                 .andExpect(model().attribute("modalAbrir", "nuevo"))
