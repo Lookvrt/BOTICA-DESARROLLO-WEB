@@ -35,6 +35,7 @@ class CompraServiceTest {
     @Autowired ProveedorRepository proveedorRepository;
     @Autowired UsuarioRepository usuarioRepository;
     @Autowired LoteRepository loteRepository;
+    @Autowired CategoriaRepository categoriaRepository;
     @Autowired DetalleCompraRepository detalleCompraRepository;
     @Autowired EntityManager em;
 
@@ -101,10 +102,53 @@ class CompraServiceTest {
 
         assertEquals(alertas.size(), detalles.size());
         for (DetalleCompra d : detalles) {
+            InventarioItemDto alerta = alertas.stream()
+                    .filter(i -> i.getProducto().getIdProducto().equals(d.getIdProducto())).findFirst().orElseThrow();
+            assertEquals(alerta.getStockVendible(), d.getStockVendible(), "Debe partir del stock vendible, no del total");
             assertTrue(d.getCantidad() > d.getStockMinimo(), "La cantidad debe superar el stock mínimo");
-            assertEquals(2 * d.getStockMinimo() - d.getStockActual(), d.getCantidad());
+            assertEquals(2 * d.getStockMinimo() - d.getStockVendible(), d.getCantidad());
             assertEquals(d.getStockMinimo() + 1, d.getCantidadMinima());
         }
+    }
+
+    @Test
+    void comprasSugeridasPartenDelStockVendibleAunqueHayaLotesVencidos() {
+        // 20 unidades vencidas + 3 vigentes, mínimo 10: el total (23) supera el mínimo, lo vendible (3) no
+        ProductoEntity p = InventarioFixtures.productoConLotes(productoRepository, loteRepository,
+                categoriaRepository, "G", 10, 20, 3);
+
+        List<DetalleCompra> detalles = compraService.detallesDesdeAlertas(List.of(p.getIdProducto()));
+
+        assertEquals(1, detalles.size());
+        DetalleCompra d = detalles.get(0);
+        assertEquals(3, d.getStockVendible());
+        assertEquals(17, d.getCantidad(), "2 × 10 − 3 vendibles");
+        assertEquals(11, d.getCantidadMinima());
+    }
+
+    @Test
+    void buscadorDelModalMuestraElStockVendible() {
+        ProductoEntity p = InventarioFixtures.productoConLotes(productoRepository, loteRepository,
+                categoriaRepository, "H", 10, 20, 3);
+
+        var resultado = compraService.buscarProductos(p.getCodigo()).stream()
+                .filter(r -> r.idProducto().equals(p.getIdProducto())).findFirst().orElseThrow();
+
+        assertEquals(3, resultado.stockVendible(), "No debe sumar las 20 unidades vencidas");
+    }
+
+    @Test
+    void editarCompraMuestraElStockVendibleDelProducto() {
+        ProductoEntity p = InventarioFixtures.productoConLotes(productoRepository, loteRepository,
+                categoriaRepository, "I", 10, 20, 3);
+        CompraEntity creada = compraService.guardarCompra(cabecera(List.of(linea(p, 5, "1.00"))));
+        em.flush();
+        em.clear();
+
+        Compra edicion = compraService.cargarParaEditar(creada.getIdCompra());
+
+        // 3 vigentes + 5 de la compra; las 20 vencidas no cuentan
+        assertEquals(8, edicion.getDetalles().get(0).getStockVendible());
     }
 
     @Test

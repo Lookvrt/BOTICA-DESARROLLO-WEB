@@ -48,7 +48,7 @@ public class DetalleCompra {
     // ── Datos de apoyo para la vista (no se guardan) ──
     private String codigoProducto;
     private String nombreProducto;
-    private Integer stockActual;
+    private Integer stockVendible;
     private Integer stockMinimo;
 
     /** Cantidad mínima exigida (p. ej. productos que vienen de Alertas: stock mínimo + 1). */

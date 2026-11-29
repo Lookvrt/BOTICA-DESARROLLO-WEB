@@ -206,7 +206,7 @@
                             <thead class="table-light">
                             <tr class="text-secondary small fw-semibold">
                                 <th class="ps-3">Producto</th>
-                                <th class="text-center">Stock / Mín.</th>
+                                <th class="text-center" title="Unidades vendibles (sin contar lotes vencidos) / stock mínimo">Vendible / Mín.</th>
                                 <th style="width: 110px;">Cantidad</th>
                                 <th style="width: 120px;">P. unit. (S/)</th>
                                 <th style="width: 160px;">N° Lote</th>
@@ -228,8 +228,8 @@
                                     <input type="hidden" data-campo="cantidadMinima" th:value="${d.cantidadMinima}">
                                 </td>
                                 <td class="text-center small">
-                                    <span th:classappend="${d.stockActual != null and d.stockMinimo != null and d.stockActual < d.stockMinimo} ? 'text-danger fw-semibold'"
-                                          th:text="${d.stockActual}">0</span> / <span th:text="${d.stockMinimo}">0</span>
+                                    <span th:classappend="${d.stockVendible != null and d.stockMinimo != null and d.stockVendible < d.stockMinimo} ? 'text-danger fw-semibold'"
+                                          th:text="${d.stockVendible}">0</span> / <span th:text="${d.stockMinimo}">0</span>
                                 </td>
                                 <td><input type="number" data-campo="cantidad" class="form-control form-control-sm" step="1"
                                            th:value="${d.cantidad}"

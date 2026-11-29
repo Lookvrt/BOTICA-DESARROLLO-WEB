@@ -63,7 +63,7 @@ public class CompraService {
 
     /** Resultado del buscador de productos del modal de compra. */
     public record ProductoCompra(Integer idProducto, String codigo, String nombre, String presentacion,
-                                 BigDecimal precioCompra, Integer stockActual, Integer stockMinimo) {
+                                 BigDecimal precioCompra, Integer stockVendible, Integer stockMinimo) {
     }
 
     @Transactional(readOnly = true)
@@ -127,8 +127,8 @@ public class CompraService {
             return List.of();
         }
         List<ProductoEntity> productos = productoRepository.buscarParaVenta(q.trim(), PageRequest.of(0, 20));
-        Map<Integer, Integer> stock = loteRepository.stockTotalPorProducto(
-                productos.stream().map(ProductoEntity::getIdProducto).toList());
+        Map<Integer, Integer> stock = loteRepository.stockVendiblePorProducto(
+                productos.stream().map(ProductoEntity::getIdProducto).toList(), LocalDate.now());
         return productos.stream()
                 .map(p -> new ProductoCompra(p.getIdProducto(), p.getCodigo(), p.getNombre(), p.getPresentacion(),
                         p.getPrecioCompra(), stock.getOrDefault(p.getIdProducto(), 0), p.getStockMinimo()))
@@ -152,7 +152,7 @@ public class CompraService {
                     .idProducto(p.getIdProducto())
                     .codigoProducto(p.getCodigo())
                     .nombreProducto(p.getNombre())
-                    .stockActual(item.getStockVendible())
+                    .stockVendible(item.getStockVendible())
                     .stockMinimo(minimo)
                     .cantidadMinima(minimo + 1)
                     .cantidad(2 * minimo - item.getStockVendible())
@@ -172,7 +172,7 @@ public class CompraService {
                 d.setCodigoProducto(p.getCodigo());
                 d.setNombreProducto(p.getNombre());
                 d.setStockMinimo(p.getStockMinimo());
-                d.setStockActual(loteRepository.sumStockByProductoId(p.getIdProducto()));
+                d.setStockVendible(loteRepository.sumStockVendible(p.getIdProducto(), LocalDate.now()));
             });
             if (d.getIdDetalleCompra() != null) {
                 detalleCompraRepository.findById(d.getIdDetalleCompra())
@@ -274,7 +274,7 @@ public class CompraService {
                     .idLote(lote.getIdLote())
                     .codigoProducto(p.getCodigo())
                     .nombreProducto(p.getNombre())
-                    .stockActual(loteRepository.sumStockByProductoId(p.getIdProducto()))
+                    .stockVendible(loteRepository.sumStockVendible(p.getIdProducto(), LocalDate.now()))
                     .stockMinimo(p.getStockMinimo())
                     .cantidad(d.getCantidad())
                     .precioUnitario(d.getPrecioUnitario())

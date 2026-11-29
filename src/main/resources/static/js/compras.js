@@ -115,7 +115,7 @@ function inicializarDetalleCompra() {
             existente.querySelector('[data-campo="cantidad"]').focus();
             return;
         }
-        const bajoMinimo = p.stockActual < p.stockMinimo;
+        const bajoMinimo = p.stockVendible < p.stockMinimo;
         const fila = document.createElement('tr');
         fila.className = 'fila-detalle';
         fila.dataset.id = p.idProducto;
@@ -126,7 +126,7 @@ function inicializarDetalleCompra() {
                 <input type="hidden" data-campo="idProducto" value="${p.idProducto}">
             </td>
             <td class="text-center small">
-                <span class="${bajoMinimo ? 'text-danger fw-semibold' : ''}">${p.stockActual}</span> / ${p.stockMinimo}
+                <span class="${bajoMinimo ? 'text-danger fw-semibold' : ''}">${p.stockVendible}</span> / ${p.stockMinimo}
             </td>
             <td><input type="number" data-campo="cantidad" class="form-control form-control-sm" min="1" step="1" value="1" required></td>
             <td><input type="number" data-campo="precioUnitario" class="form-control form-control-sm" min="0.01" step="0.01"
@@ -176,8 +176,8 @@ function inicializarDetalleCompra() {
                                         data-producto="${p.idProducto}">
                                     <span><span class="fw-semibold">${escapar(p.nombre)}</span>
                                           <span class="small text-secondary ms-1">${escapar(p.codigo)}</span></span>
-                                    <span class="small ${p.stockActual < p.stockMinimo ? 'text-danger' : 'text-secondary'}">
-                                        ${enTabla ? '<i class="bi bi-check2 text-success me-1"></i>En la compra · ' : ''}Stock ${p.stockActual} / mín. ${p.stockMinimo}
+                                    <span class="small ${p.stockVendible < p.stockMinimo ? 'text-danger' : 'text-secondary'}">
+                                        ${enTabla ? '<i class="bi bi-check2 text-success me-1"></i>En la compra · ' : ''}Vendible ${p.stockVendible} / mín. ${p.stockMinimo}
                                     </span>
                                 </button>`;
                     }).join('');

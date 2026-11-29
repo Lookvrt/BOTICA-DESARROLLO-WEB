@@ -22,7 +22,7 @@ public class AlertaService {
     public List<InventarioItemDto> listarProductosBajoStockMinimo() {
         return productoService.listarInventario(null, null, null).stream()
                 .filter(i -> i.getStockVendible() < stockMinimo(i))
-                .sorted(Comparator.comparingInt((InventarioItemDto i) -> stockMinimo(i) - i.getStockTotal()).reversed())
+                .sorted(Comparator.comparingInt((InventarioItemDto i) -> stockMinimo(i) - i.getStockVendible()).reversed())
                 .toList();
     }
 

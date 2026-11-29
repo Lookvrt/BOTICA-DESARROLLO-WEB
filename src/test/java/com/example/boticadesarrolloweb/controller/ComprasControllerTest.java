@@ -85,7 +85,7 @@ class ComprasControllerTest {
         var alertas = alertaService.listarProductosBajoStockMinimo();
         assumeTrue(!alertas.isEmpty(), "No hay productos en alerta");
         var item = alertas.get(0);
-        int sugerida = 2 * item.getProducto().getStockMinimo() - item.getStockTotal();
+        int sugerida = 2 * item.getProducto().getStockMinimo() - item.getStockVendible();
 
         mvc.perform(get("/compras").param("alerta", item.getProducto().getIdProducto().toString()).session(session).with(ADMIN))
                 .andExpect(status().isOk())
