@@ -93,6 +93,7 @@ public class InventarioController {
 
         try {
             CategoriaEntity categoria = categoriaService.buscarPorId(idCategoria)
+                    .filter(c -> c.getEstado() != null && c.getEstado() == 1)
                     .orElseThrow(() -> new IllegalArgumentException("Categoría no válida"));
 
             boolean esNuevo = (idProducto == null || idProducto == 0);

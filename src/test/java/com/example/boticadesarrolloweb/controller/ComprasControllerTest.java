@@ -70,7 +70,7 @@ class ComprasControllerTest {
     }
 
     private MockHttpServletRequestBuilder formularioCompra() {
-        var proveedor = proveedorRepository.findAll().stream().findFirst();
+        var proveedor = proveedorRepository.findAll().stream().filter(prov -> prov.getEstado() == 1).findFirst();
         assumeTrue(proveedor.isPresent(), "No hay proveedores para probar");
         return post("/compras/guardar").session(session).with(ADMIN)
                 .param("_csrf", csrf)
@@ -97,7 +97,7 @@ class ComprasControllerTest {
 
     @Test
     void guardaCompraConVariosProductosDesdeElFormulario() throws Exception {
-        List<ProductoEntity> productos = productoRepository.findAll().stream().limit(2).toList();
+        List<ProductoEntity> productos = productoRepository.findAll().stream().filter(prod -> prod.getEstado() == 1).limit(2).toList();
         assumeTrue(productos.size() == 2, "Se necesitan 2 productos");
         ProductoEntity a = productos.get(0), b = productos.get(1);
         int stockA = loteRepository.sumStockByProductoId(a.getIdProducto());
@@ -125,7 +125,7 @@ class ComprasControllerTest {
 
     @Test
     void editarAbreElMismoModalConLosProductosDeLaCompra() throws Exception {
-        ProductoEntity p = productoRepository.findAll().stream().findFirst().orElseThrow();
+        ProductoEntity p = productoRepository.findAll().stream().filter(prod -> prod.getEstado() == 1).findFirst().orElseThrow();
         mvc.perform(formularioCompra()
                         .param("detalles[0].idProducto", p.getIdProducto().toString())
                         .param("detalles[0].cantidad", "4")
@@ -151,7 +151,7 @@ class ComprasControllerTest {
 
     @Test
     void errorDeNegocioVuelveAlModalSinPerderLosProductos() throws Exception {
-        ProductoEntity p = productoRepository.findAll().stream().findFirst().orElseThrow();
+        ProductoEntity p = productoRepository.findAll().stream().filter(prod -> prod.getEstado() == 1).findFirst().orElseThrow();
         var loteExistente = loteRepository.findByProductoIdProductoOrderByFechaVencimientoAsc(p.getIdProducto())
                 .stream().findFirst();
         assumeTrue(loteExistente.isPresent(), "El producto necesita un lote existente");

@@ -106,14 +106,4 @@ public class LoteService {
     public Map<Integer, Integer> bajasPorLote(Collection<Integer> idsLote) {
         return bajaLoteRepository.bajasPorLote(idsLote);
     }
-
-    public List<LoteEntity> listarProximosAVencer(int dias) {
-        LocalDate hoy = LocalDate.now();
-        LocalDate limite = hoy.plusDays(dias);
-        return loteRepository.findByFechaVencimientoBetweenOrderByFechaVencimientoAsc(hoy, limite);
-    }
-
-    public List<LoteEntity> listarVencidos() {
-        return loteRepository.findByFechaVencimientoBeforeOrderByFechaVencimientoAsc(LocalDate.now());
-    }
 }

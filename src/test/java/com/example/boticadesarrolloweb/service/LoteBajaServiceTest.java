@@ -39,7 +39,7 @@ class LoteBajaServiceTest {
     }
 
     private LoteEntity lote(LocalDate vencimiento, int stock) {
-        var producto = productoRepository.findAll().stream().findFirst();
+        var producto = productoRepository.findAll().stream().filter(prod -> prod.getEstado() == 1).findFirst();
         assumeTrue(producto.isPresent(), "No hay productos para probar");
         ProductoEntity p = producto.get();
         return loteRepository.save(LoteEntity.builder()

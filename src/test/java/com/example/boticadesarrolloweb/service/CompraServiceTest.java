@@ -39,7 +39,7 @@ class CompraServiceTest {
     @Autowired EntityManager em;
 
     private Compra cabecera(List<DetalleCompra> detalles) {
-        var proveedor = proveedorRepository.findAll().stream().findFirst();
+        var proveedor = proveedorRepository.findAll().stream().filter(prov -> prov.getEstado() == 1).findFirst();
         assumeTrue(proveedor.isPresent(), "No hay proveedores para probar");
         return Compra.builder()
                 .idProveedor(proveedor.get().getIdProveedor())
@@ -61,7 +61,7 @@ class CompraServiceTest {
 
     @Test
     void compraVariosProductosCreaLotesYSumaStock() {
-        List<ProductoEntity> productos = productoRepository.findAll().stream().limit(2).toList();
+        List<ProductoEntity> productos = productoRepository.findAll().stream().filter(prod -> prod.getEstado() == 1).limit(2).toList();
         assumeTrue(productos.size() == 2, "Se necesitan 2 productos");
         ProductoEntity a = productos.get(0), b = productos.get(1);
         int stockA = loteRepository.sumStockByProductoId(a.getIdProducto());
@@ -122,7 +122,7 @@ class CompraServiceTest {
 
     @Test
     void editarCompraAjustaElInventario() {
-        List<ProductoEntity> productos = productoRepository.findAll().stream().limit(3).toList();
+        List<ProductoEntity> productos = productoRepository.findAll().stream().filter(prod -> prod.getEstado() == 1).limit(3).toList();
         assumeTrue(productos.size() == 3, "Se necesitan 3 productos");
         ProductoEntity a = productos.get(0), b = productos.get(1), c = productos.get(2);
         int stockA = loteRepository.sumStockByProductoId(a.getIdProducto());
@@ -155,7 +155,7 @@ class CompraServiceTest {
 
     @Test
     void editarNoPermiteBajarNiQuitarLoQueYaSeVendio() {
-        ProductoEntity a = productoRepository.findAll().stream().findFirst().orElseThrow();
+        ProductoEntity a = productoRepository.findAll().stream().filter(prod -> prod.getEstado() == 1).findFirst().orElseThrow();
         CompraEntity creada = compraService.guardarCompra(cabecera(List.of(linea(a, 10, "1.00"))));
         em.flush();
 
@@ -173,7 +173,7 @@ class CompraServiceTest {
         assertTrue(ex.getMessage().contains("no puede ser menor a 4"));
 
         Compra sinLinea = compraService.cargarParaEditar(creada.getIdCompra());
-        sinLinea.setDetalles(new ArrayList<>(List.of(linea(productoRepository.findAll().get(1), 2, "1.00"))));
+        sinLinea.setDetalles(new ArrayList<>(List.of(linea(productoRepository.findAll().stream().filter(prod -> prod.getEstado() == 1).toList().get(1), 2, "1.00"))));
         var ex2 = assertThrows(CompraService.CompraException.class, () -> compraService.guardarCompra(sinLinea));
         assertTrue(ex2.getMessage().contains("No se puede quitar"));
     }
