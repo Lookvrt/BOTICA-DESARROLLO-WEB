@@ -32,7 +32,7 @@ public class GestionVentaService {
 
     public static final String TIPO_FACTURA = "FACTURA";
     public static final String SERIE_FACTURA = "F001-";
-    private static final int MAX_INTENTOS_FACTURA = 5;
+    static final int MAX_INTENTOS_FACTURA = 5;
 
     private final VentaRepository ventaRepository;
     private final DetalleVentaRepository detalleVentaRepository;

@@ -1,18 +1,20 @@
 package com.example.boticadesarrolloweb.service;
 
 import com.example.boticadesarrolloweb.entity.ClienteEntity;
+import com.example.boticadesarrolloweb.entity.ProductoEntity;
+import com.example.boticadesarrolloweb.entity.UsuarioEntity;
 import com.example.boticadesarrolloweb.entity.VentaEntity;
 import com.example.boticadesarrolloweb.enums.EstadoVenta;
 import com.example.boticadesarrolloweb.enums.MetodoPago;
 import com.example.boticadesarrolloweb.model.Cliente;
 import com.example.boticadesarrolloweb.model.DetalleVenta;
 import com.example.boticadesarrolloweb.model.PuntoVentaDto;
-import com.example.boticadesarrolloweb.model.PuntoVentaDto.ProductoVenta;
 import com.example.boticadesarrolloweb.model.Venta;
 import com.example.boticadesarrolloweb.repository.*;
 import com.example.boticadesarrolloweb.util.FechaBotica;
-import com.example.boticadesarrolloweb.validation.RucValido;
+import com.example.boticadesarrolloweb.support.DatosPrueba;
 import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,14 +25,13 @@ import com.example.boticadesarrolloweb.exception.VentaException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Pruebas de integración de Clientes y del módulo Ventas contra la BD configurada.
- * @Transactional: ROLLBACK al final de cada test, no quedan clientes, ventas ni cambios de stock.
+ * Pruebas de integración de Clientes y del módulo Ventas contra la BD de pruebas (botica_test, vacía):
+ * cada test crea su usuario, sus clientes y sus productos con DatosPrueba.
+ * @Transactional: ROLLBACK al final de cada test.
  */
 @SpringBootTest
 @Transactional
@@ -42,28 +43,28 @@ public class GestionVentaServiceTest {
     @Autowired LoteRepository loteRepository;
     @Autowired ProductoRepository productoRepository;
     @Autowired VentaRepository ventaRepository;
-    @Autowired UsuarioRepository usuarioRepository;
     @Autowired EntityManager em;
 
-    /** RUC ficticio válido (prefijo 20 + 8 dígitos al azar + dígito verificador). */
-    public static String rucDePrueba() {
-        String base = String.format("20%08d", ThreadLocalRandom.current().nextInt(100_000_000));
-        return base + RucValido.Validador.calcularDigitoVerificador(base);
+    @Autowired DatosPrueba datos;
+
+    private UsuarioEntity admin;
+
+    @BeforeEach
+    void crearUsuario() {
+        admin = datos.administrador();
     }
 
     private ClienteEntity cliente() {
-        return clienteService.guardar(Cliente.builder().ruc(rucDePrueba()).razonSocial("Empresa de Prueba S.A.C.").build());
+        return clienteService.guardar(Cliente.builder().ruc(DatosPrueba.rucValido()).razonSocial("Empresa de Prueba S.A.C.").build());
     }
 
     private Integer idAdmin() {
-        return usuarioRepository.findByUsuario("admin").orElseThrow().getIdUsuario();
+        return admin.getIdUsuario();
     }
 
-    private ProductoVenta productoConStock(int minimo) {
-        List<ProductoVenta> candidatos = puntoVentaService.buscarProductos("a").stream()
-                .filter(p -> p.stock() >= minimo).toList();
-        assumeTrue(!candidatos.isEmpty(), "No hay productos con stock suficiente");
-        return candidatos.get(0);
+    /** Producto con un lote vigente de 50 unidades (suficiente para todos los tests de esta clase). */
+    private ProductoEntity productoConStock() {
+        return datos.productoConStock(50);
     }
 
     private int stock(Integer idProducto) {
@@ -90,9 +91,9 @@ public class GestionVentaServiceTest {
 
     @Test
     void clienteConVentasSeDesactivaEnLugarDeEliminarse() {
-        ProductoVenta p = productoConStock(1);
+        ProductoEntity p = productoConStock();
         ClienteEntity conVentas = cliente();
-        gestionVentaService.guardar(factura(conVentas.getIdCliente(), p.idProducto(), 1), idAdmin());
+        gestionVentaService.guardar(factura(conVentas.getIdCliente(), p.getIdProducto(), 1), idAdmin());
         ClienteEntity sinVentas = cliente();
         em.flush();
 
@@ -105,12 +106,12 @@ public class GestionVentaServiceTest {
 
     @Test
     void registraFacturaConCorrelativoYDescuentaStock() {
-        ProductoVenta p = productoConStock(3);
+        ProductoEntity p = productoConStock();
         ClienteEntity c = cliente();
-        int antes = stock(p.idProducto());
+        int antes = stock(p.getIdProducto());
 
-        VentaEntity f1 = gestionVentaService.guardar(factura(c.getIdCliente(), p.idProducto(), 2), idAdmin());
-        VentaEntity f2 = gestionVentaService.guardar(factura(c.getIdCliente(), p.idProducto(), 1), idAdmin());
+        VentaEntity f1 = gestionVentaService.guardar(factura(c.getIdCliente(), p.getIdProducto(), 2), idAdmin());
+        VentaEntity f2 = gestionVentaService.guardar(factura(c.getIdCliente(), p.getIdProducto(), 1), idAdmin());
         em.flush();
 
         assertEquals("FACTURA", f1.getTipoComprobante());
@@ -118,29 +119,30 @@ public class GestionVentaServiceTest {
         assertEquals(Integer.parseInt(f1.getNumeroComprobante().substring(5)) + 1,
                 Integer.parseInt(f2.getNumeroComprobante().substring(5)), "Correlativo consecutivo");
         assertEquals(c.getIdCliente(), f1.getCliente().getIdCliente());
-        assertEquals(0, p.precio().multiply(BigDecimal.valueOf(2)).compareTo(f1.getTotal()));
-        assertEquals(antes - 3, stock(p.idProducto()));
+        assertEquals(0, p.getPrecioVenta().multiply(BigDecimal.valueOf(2)).compareTo(f1.getTotal()));
+        assertEquals(antes - 3, stock(p.getIdProducto()));
     }
 
     @Test
     void facturaSinClienteSeRechaza() {
-        ProductoVenta p = productoConStock(1);
+        ProductoEntity p = productoConStock();
         var ex = assertThrows(VentaException.class,
-                () -> gestionVentaService.guardar(factura(null, p.idProducto(), 1), idAdmin()));
+                () -> gestionVentaService.guardar(factura(null, p.getIdProducto(), 1), idAdmin()));
         assertTrue(ex.getMessage().contains("cliente"));
     }
 
     @Test
     void editarAjustaStockYConservaElPrecioOriginal() {
-        ProductoVenta p = productoConStock(5);
+        ProductoEntity p = productoConStock();
+        BigDecimal precioOriginal = p.getPrecioVenta(); // p y producto son la misma instancia: guardar el valor antes de subirlo
         ClienteEntity c = cliente();
-        int antes = stock(p.idProducto());
-        VentaEntity venta = gestionVentaService.guardar(factura(c.getIdCliente(), p.idProducto(), 2), idAdmin());
+        int antes = stock(p.getIdProducto());
+        VentaEntity venta = gestionVentaService.guardar(factura(c.getIdCliente(), p.getIdProducto(), 2), idAdmin());
         em.flush();
 
         // El precio del producto sube después de la venta
-        var producto = productoRepository.findById(p.idProducto()).orElseThrow();
-        producto.setPrecioVenta(p.precio().add(new BigDecimal("10.00")));
+        var producto = productoRepository.findById(p.getIdProducto()).orElseThrow();
+        producto.setPrecioVenta(precioOriginal.add(new BigDecimal("10.00")));
         em.flush();
         em.clear();
 
@@ -154,32 +156,32 @@ public class GestionVentaServiceTest {
         VentaEntity editada = gestionVentaService.guardar(edicion, idAdmin());
         em.flush();
 
-        assertEquals(antes - 4, stock(p.idProducto()));
-        assertEquals(0, p.precio().multiply(BigDecimal.valueOf(4)).compareTo(editada.getTotal()), "Precio original");
+        assertEquals(antes - 4, stock(p.getIdProducto()));
+        assertEquals(0, precioOriginal.multiply(BigDecimal.valueOf(4)).compareTo(editada.getTotal()), "Precio original");
         assertEquals(MetodoPago.YAPE, editada.getMetodoPago());
         assertEquals(venta.getNumeroComprobante(), editada.getNumeroComprobante(), "El número no cambia al editar");
     }
 
     @Test
     void anularDevuelveElStock() {
-        ProductoVenta p = productoConStock(2);
-        int antes = stock(p.idProducto());
-        VentaEntity venta = gestionVentaService.guardar(factura(cliente().getIdCliente(), p.idProducto(), 2), idAdmin());
+        ProductoEntity p = productoConStock();
+        int antes = stock(p.getIdProducto());
+        VentaEntity venta = gestionVentaService.guardar(factura(cliente().getIdCliente(), p.getIdProducto(), 2), idAdmin());
         em.flush();
-        assertEquals(antes - 2, stock(p.idProducto()));
+        assertEquals(antes - 2, stock(p.getIdProducto()));
 
         gestionVentaService.anular(venta.getIdVenta());
         em.flush();
-        assertEquals(antes, stock(p.idProducto()));
+        assertEquals(antes, stock(p.getIdProducto()));
         assertEquals(EstadoVenta.ANULADA, ventaRepository.findById(venta.getIdVenta()).orElseThrow().getEstado());
         assertThrows(VentaException.class, () -> gestionVentaService.cargarParaEditar(venta.getIdVenta()));
     }
 
     @Test
     void boletaDelPuntoDeVentaSeEditaSinCliente() {
-        ProductoVenta p = productoConStock(3);
+        ProductoEntity p = productoConStock();
         var r = puntoVentaService.registrarVenta(new PuntoVentaDto.VentaRequest(MetodoPago.EFECTIVO,
-                List.of(new PuntoVentaDto.ItemVenta(p.idProducto(), 1))), idAdmin());
+                List.of(new PuntoVentaDto.ItemVenta(p.getIdProducto(), 1))), idAdmin());
         em.flush();
         em.clear();
 
@@ -189,14 +191,13 @@ public class GestionVentaServiceTest {
         edicion.getDetalles().get(0).setCantidad(2);
         VentaEntity editada = gestionVentaService.guardar(edicion, idAdmin());
         assertNull(editada.getCliente());
-        assertEquals(0, p.precio().multiply(BigDecimal.valueOf(2)).compareTo(editada.getTotal()));
+        assertEquals(0, p.getPrecioVenta().multiply(BigDecimal.valueOf(2)).compareTo(editada.getTotal()));
     }
 
     @Test
     void ventaAntiguaSinProductosConservaSuTotalAlEditarLaCabecera() {
-        var vendedor = usuarioRepository.findByUsuario("admin").orElseThrow();
         VentaEntity antigua = ventaRepository.save(VentaEntity.builder()
-                .usuario(vendedor).tipoComprobante("BOLETA").numeroComprobante("B999-TEST")
+                .usuario(admin).tipoComprobante("BOLETA").numeroComprobante("B999-TEST")
                 .metodoPago(MetodoPago.EFECTIVO).total(new BigDecimal("45.50")).build());
         em.flush();
         em.clear();
@@ -213,9 +214,11 @@ public class GestionVentaServiceTest {
 
     @Test
     void listadoIncluyeBoletasYFacturas() {
-        ProductoVenta p = productoConStock(2);
+        ProductoEntity p = productoConStock();
         ClienteEntity c = cliente();
-        VentaEntity f = gestionVentaService.guardar(factura(c.getIdCliente(), p.idProducto(), 1), idAdmin());
+        VentaEntity f = gestionVentaService.guardar(factura(c.getIdCliente(), p.getIdProducto(), 1), idAdmin());
+        puntoVentaService.registrarVenta(new PuntoVentaDto.VentaRequest(MetodoPago.EFECTIVO,
+                List.of(new PuntoVentaDto.ItemVenta(p.getIdProducto(), 1))), idAdmin());
         em.flush();
 
         List<VentaEntity> porRuc = gestionVentaService.listar(c.getRuc());

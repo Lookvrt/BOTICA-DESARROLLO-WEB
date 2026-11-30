@@ -1,0 +1,3 @@
+# Se aplica a TODO contexto de Spring que arranquen las pruebas (@SpringBootTest, MockMvc, etc.)
+org.springframework.context.ApplicationContextInitializer=\
+com.example.boticadesarrolloweb.support.GuardaBdPruebas

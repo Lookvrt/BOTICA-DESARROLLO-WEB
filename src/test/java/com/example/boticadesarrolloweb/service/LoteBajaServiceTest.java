@@ -5,9 +5,9 @@ import com.example.boticadesarrolloweb.entity.ProductoEntity;
 import com.example.boticadesarrolloweb.enums.MotivoBaja;
 import com.example.boticadesarrolloweb.repository.BajaLoteRepository;
 import com.example.boticadesarrolloweb.repository.LoteRepository;
-import com.example.boticadesarrolloweb.repository.ProductoRepository;
-import com.example.boticadesarrolloweb.repository.UsuarioRepository;
+import com.example.boticadesarrolloweb.support.DatosPrueba;
 import com.example.boticadesarrolloweb.util.FechaBotica;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,11 +18,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Prueba de integración contra la BD configurada. @Transactional hace ROLLBACK al final de cada test:
- * no quedan lotes ni bajas en la base compartida.
+ * Prueba de integración contra la BD de pruebas (botica_test). @Transactional hace ROLLBACK al final de cada test.
  */
 @SpringBootTest
 @Transactional
@@ -31,19 +29,17 @@ class LoteBajaServiceTest {
     @Autowired LoteService loteService;
     @Autowired LoteRepository loteRepository;
     @Autowired BajaLoteRepository bajaLoteRepository;
-    @Autowired ProductoRepository productoRepository;
-    @Autowired UsuarioRepository usuarioRepository;
+    @Autowired DatosPrueba datos;
 
-    private Integer idAdmin() {
-        var admin = usuarioRepository.findByUsuario("admin");
-        assumeTrue(admin.isPresent(), "No existe el usuario admin para probar");
-        return admin.get().getIdUsuario();
+    private Integer idAdmin;
+
+    @BeforeEach
+    void crearUsuario() {
+        idAdmin = datos.administrador().getIdUsuario();
     }
 
     private LoteEntity lote(LocalDate vencimiento, int stock) {
-        var producto = productoRepository.findAll().stream().filter(prod -> prod.getEstado() == 1).findFirst();
-        assumeTrue(producto.isPresent(), "No hay productos para probar");
-        ProductoEntity p = producto.get();
+        ProductoEntity p = datos.producto(5);
         return loteRepository.save(LoteEntity.builder()
                 .producto(p)
                 .numeroLote("TBAJA-" + System.nanoTime())
@@ -59,7 +55,7 @@ class LoteBajaServiceTest {
     void bajaParcialPorDanoDescuentaStockYRegistraLaBaja() {
         LoteEntity l = lote(FechaBotica.hoy().plusYears(1), 10);
 
-        loteService.darDeBaja(l.getIdLote(), 4, MotivoBaja.DANADO, idAdmin());
+        loteService.darDeBaja(l.getIdLote(), 4, MotivoBaja.DANADO, idAdmin);
 
         assertEquals(6, loteRepository.findById(l.getIdLote()).orElseThrow().getStockActual());
         assertEquals(4, bajaLoteRepository.sumCantidadByLote(l.getIdLote()));
@@ -69,7 +65,7 @@ class LoteBajaServiceTest {
     void loteVencidoSePuedeDarDeBajaCompleto() {
         LoteEntity l = lote(FechaBotica.hoy().minusDays(3), 5);
 
-        loteService.darDeBaja(l.getIdLote(), 5, MotivoBaja.VENCIDO, idAdmin());
+        loteService.darDeBaja(l.getIdLote(), 5, MotivoBaja.VENCIDO, idAdmin);
 
         assertEquals(0, loteRepository.findById(l.getIdLote()).orElseThrow().getStockActual());
     }
@@ -79,7 +75,7 @@ class LoteBajaServiceTest {
         LoteEntity l = lote(FechaBotica.hoy().plusYears(1), 10);
 
         assertThrows(NegocioException.class,
-                () -> loteService.darDeBaja(l.getIdLote(), 1, MotivoBaja.VENCIDO, idAdmin()));
+                () -> loteService.darDeBaja(l.getIdLote(), 1, MotivoBaja.VENCIDO, idAdmin));
         assertEquals(10, loteRepository.findById(l.getIdLote()).orElseThrow().getStockActual());
     }
 
@@ -88,7 +84,7 @@ class LoteBajaServiceTest {
         LoteEntity l = lote(FechaBotica.hoy().plusYears(1), 10);
 
         assertThrows(NegocioException.class,
-                () -> loteService.darDeBaja(l.getIdLote(), 11, MotivoBaja.DANADO, idAdmin()));
+                () -> loteService.darDeBaja(l.getIdLote(), 11, MotivoBaja.DANADO, idAdmin));
         assertEquals(0, bajaLoteRepository.sumCantidadByLote(l.getIdLote()));
     }
 }

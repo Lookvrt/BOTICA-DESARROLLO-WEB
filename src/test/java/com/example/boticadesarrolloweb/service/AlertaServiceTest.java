@@ -2,9 +2,7 @@ package com.example.boticadesarrolloweb.service;
 
 import com.example.boticadesarrolloweb.entity.ProductoEntity;
 import com.example.boticadesarrolloweb.model.InventarioItemDto;
-import com.example.boticadesarrolloweb.repository.CategoriaRepository;
-import com.example.boticadesarrolloweb.repository.LoteRepository;
-import com.example.boticadesarrolloweb.repository.ProductoRepository;
+import com.example.boticadesarrolloweb.support.DatosPrueba;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,19 +12,16 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** @Transactional: los productos y lotes de prueba se revierten al terminar cada test. */
+/** BD de pruebas vacía: cada test arma sus productos con DatosPrueba. @Transactional los revierte al terminar. */
 @SpringBootTest
 @Transactional
 class AlertaServiceTest {
 
     @Autowired AlertaService alertaService;
-    @Autowired ProductoRepository productoRepository;
-    @Autowired LoteRepository loteRepository;
-    @Autowired CategoriaRepository categoriaRepository;
+    @Autowired DatosPrueba datos;
 
-    private ProductoEntity producto(String sufijo, int minimo, int vencidas, int vigentes) {
-        return InventarioFixtures.productoConLotes(productoRepository, loteRepository, categoriaRepository,
-                sufijo, minimo, vencidas, vigentes);
+    private ProductoEntity producto(String etiqueta, int minimo, int vencidas, int vigentes) {
+        return datos.productoConLotes(etiqueta, minimo, vencidas, vigentes);
     }
 
     @Test

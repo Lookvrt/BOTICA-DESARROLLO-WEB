@@ -2,13 +2,17 @@ package com.example.boticadesarrolloweb.service;
 
 import com.example.boticadesarrolloweb.entity.CompraEntity;
 import com.example.boticadesarrolloweb.entity.ProductoEntity;
+import com.example.boticadesarrolloweb.entity.ProveedorEntity;
+import com.example.boticadesarrolloweb.entity.UsuarioEntity;
 import com.example.boticadesarrolloweb.enums.EstadoCompra;
 import com.example.boticadesarrolloweb.model.Compra;
 import com.example.boticadesarrolloweb.model.DetalleCompra;
 import com.example.boticadesarrolloweb.model.InventarioItemDto;
 import com.example.boticadesarrolloweb.repository.*;
+import com.example.boticadesarrolloweb.support.DatosPrueba;
 import com.example.boticadesarrolloweb.util.FechaBotica;
 import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,11 +24,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Prueba de integración contra la BD configurada. @Transactional hace ROLLBACK al final
- * de cada test: no quedan compras, lotes ni cambios de stock en la base compartida.
+ * Prueba de integración contra la BD de pruebas (botica_test, vacía): cada test crea su proveedor, usuario y
+ * productos con DatosPrueba. @Transactional hace ROLLBACK al final de cada test.
  */
 @SpringBootTest
 @Transactional
@@ -33,19 +36,24 @@ class CompraServiceTest {
     @Autowired CompraService compraService;
     @Autowired AlertaService alertaService;
     @Autowired ProductoRepository productoRepository;
-    @Autowired ProveedorRepository proveedorRepository;
-    @Autowired UsuarioRepository usuarioRepository;
     @Autowired LoteRepository loteRepository;
-    @Autowired CategoriaRepository categoriaRepository;
+    @Autowired DatosPrueba datos;
     @Autowired DetalleCompraRepository detalleCompraRepository;
     @Autowired EntityManager em;
 
+    private ProveedorEntity proveedor;
+    private UsuarioEntity admin;
+
+    @BeforeEach
+    void crearProveedorYUsuario() {
+        proveedor = datos.proveedor();
+        admin = datos.administrador();
+    }
+
     private Compra cabecera(List<DetalleCompra> detalles) {
-        var proveedor = proveedorRepository.findAll().stream().filter(prov -> prov.getEstado() == 1).findFirst();
-        assumeTrue(proveedor.isPresent(), "No hay proveedores para probar");
         return Compra.builder()
-                .idProveedor(proveedor.get().getIdProveedor())
-                .idUsuario(usuarioRepository.findByUsuario("admin").orElseThrow().getIdUsuario())
+                .idProveedor(proveedor.getIdProveedor())
+                .idUsuario(admin.getIdUsuario())
                 .tipoComprobante("FA")
                 .numeroComprobante("TEST-0001")
                 .detalles(new ArrayList<>(detalles))
@@ -63,9 +71,7 @@ class CompraServiceTest {
 
     @Test
     void compraVariosProductosCreaLotesYSumaStock() {
-        List<ProductoEntity> productos = productoRepository.findAll().stream().filter(prod -> prod.getEstado() == 1).limit(2).toList();
-        assumeTrue(productos.size() == 2, "Se necesitan 2 productos");
-        ProductoEntity a = productos.get(0), b = productos.get(1);
+        ProductoEntity a = datos.producto(5), b = datos.producto(5);
         int stockA = loteRepository.sumStockByProductoId(a.getIdProducto());
         int stockB = loteRepository.sumStockByProductoId(b.getIdProducto());
 
@@ -95,11 +101,15 @@ class CompraServiceTest {
 
     @Test
     void detallesDesdeAlertasSugierenDobleDelMinimo() {
-        List<InventarioItemDto> alertas = alertaService.listarProductosBajoStockMinimo();
-        assumeTrue(!alertas.isEmpty(), "No hay productos en alerta");
+        // A: mínimo 10, 3 vendibles (+20 vencidas) -> sugiere 17; B: mínimo 8, 2 vendibles -> sugiere 14
+        ProductoEntity a = datos.productoConLotes("DA", 10, 20, 3);
+        ProductoEntity b = datos.productoConLotes("DB", 8, 0, 2);
+        List<Integer> ids = List.of(a.getIdProducto(), b.getIdProducto());
+        List<InventarioItemDto> alertas = alertaService.listarProductosBajoStockMinimo().stream()
+                .filter(i -> ids.contains(i.getProducto().getIdProducto())).toList();
+        assertEquals(2, alertas.size(), "Los dos productos de prueba deben estar en alerta");
 
-        List<DetalleCompra> detalles = compraService.detallesDesdeAlertas(
-                alertas.stream().map(i -> i.getProducto().getIdProducto()).toList());
+        List<DetalleCompra> detalles = compraService.detallesDesdeAlertas(ids);
 
         assertEquals(alertas.size(), detalles.size());
         for (DetalleCompra d : detalles) {
@@ -110,13 +120,14 @@ class CompraServiceTest {
             assertEquals(2 * d.getStockMinimo() - d.getStockVendible(), d.getCantidad());
             assertEquals(d.getStockMinimo() + 1, d.getCantidadMinima());
         }
+        DetalleCompra sugeridoA = detalles.stream().filter(d -> d.getIdProducto().equals(a.getIdProducto())).findFirst().orElseThrow();
+        assertEquals(17, sugeridoA.getCantidad());
     }
 
     @Test
     void comprasSugeridasPartenDelStockVendibleAunqueHayaLotesVencidos() {
         // 20 unidades vencidas + 3 vigentes, mínimo 10: el total (23) supera el mínimo, lo vendible (3) no
-        ProductoEntity p = InventarioFixtures.productoConLotes(productoRepository, loteRepository,
-                categoriaRepository, "G", 10, 20, 3);
+        ProductoEntity p = datos.productoConLotes("G", 10, 20, 3);
 
         List<DetalleCompra> detalles = compraService.detallesDesdeAlertas(List.of(p.getIdProducto()));
 
@@ -129,8 +140,7 @@ class CompraServiceTest {
 
     @Test
     void buscadorDelModalMuestraElStockVendible() {
-        ProductoEntity p = InventarioFixtures.productoConLotes(productoRepository, loteRepository,
-                categoriaRepository, "H", 10, 20, 3);
+        ProductoEntity p = datos.productoConLotes("H", 10, 20, 3);
 
         var resultado = compraService.buscarProductos(p.getCodigo()).stream()
                 .filter(r -> r.idProducto().equals(p.getIdProducto())).findFirst().orElseThrow();
@@ -140,8 +150,7 @@ class CompraServiceTest {
 
     @Test
     void editarCompraMuestraElStockVendibleDelProducto() {
-        ProductoEntity p = InventarioFixtures.productoConLotes(productoRepository, loteRepository,
-                categoriaRepository, "I", 10, 20, 3);
+        ProductoEntity p = datos.productoConLotes("I", 10, 20, 3);
         CompraEntity creada = compraService.guardarCompra(cabecera(List.of(linea(p, 5, "1.00"))));
         em.flush();
         em.clear();
@@ -154,9 +163,8 @@ class CompraServiceTest {
 
     @Test
     void rechazaCantidadNoMayorAlMinimoDesdeAlertas() {
-        List<InventarioItemDto> alertas = alertaService.listarProductosBajoStockMinimo();
-        assumeTrue(!alertas.isEmpty(), "No hay productos en alerta");
-        DetalleCompra d = compraService.detallesDesdeAlertas(List.of(alertas.get(0).getProducto().getIdProducto())).get(0);
+        ProductoEntity p = datos.productoConLotes("R", 10, 0, 2);
+        DetalleCompra d = compraService.detallesDesdeAlertas(List.of(p.getIdProducto())).get(0);
         d.setCantidad(d.getStockMinimo()); // igual al mínimo: no permitido
         d.setFechaVencimiento(FechaBotica.hoy().plusYears(1));
 
@@ -167,9 +175,7 @@ class CompraServiceTest {
 
     @Test
     void editarCompraAjustaElInventario() {
-        List<ProductoEntity> productos = productoRepository.findAll().stream().filter(prod -> prod.getEstado() == 1).limit(3).toList();
-        assumeTrue(productos.size() == 3, "Se necesitan 3 productos");
-        ProductoEntity a = productos.get(0), b = productos.get(1), c = productos.get(2);
+        ProductoEntity a = datos.producto(5), b = datos.producto(5), c = datos.producto(5);
         int stockA = loteRepository.sumStockByProductoId(a.getIdProducto());
         int stockB = loteRepository.sumStockByProductoId(b.getIdProducto());
         int stockC = loteRepository.sumStockByProductoId(c.getIdProducto());
@@ -200,7 +206,8 @@ class CompraServiceTest {
 
     @Test
     void editarNoPermiteBajarNiQuitarLoQueYaSeVendio() {
-        ProductoEntity a = productoRepository.findAll().stream().filter(prod -> prod.getEstado() == 1).findFirst().orElseThrow();
+        ProductoEntity a = datos.producto(5);
+        ProductoEntity otro = datos.producto(5);
         CompraEntity creada = compraService.guardarCompra(cabecera(List.of(linea(a, 10, "1.00"))));
         em.flush();
 
@@ -218,7 +225,7 @@ class CompraServiceTest {
         assertTrue(ex.getMessage().contains("no puede ser menor a 4"));
 
         Compra sinLinea = compraService.cargarParaEditar(creada.getIdCompra());
-        sinLinea.setDetalles(new ArrayList<>(List.of(linea(productoRepository.findAll().stream().filter(prod -> prod.getEstado() == 1).toList().get(1), 2, "1.00"))));
+        sinLinea.setDetalles(new ArrayList<>(List.of(linea(otro, 2, "1.00"))));
         var ex2 = assertThrows(CompraException.class, () -> compraService.guardarCompra(sinLinea));
         assertTrue(ex2.getMessage().contains("No se puede quitar"));
     }
@@ -226,9 +233,8 @@ class CompraServiceTest {
     @Test
     void compraAntiguaSinProductosConservaSuTotalManual() {
         CompraEntity antigua = new CompraEntity();
-        var base = cabecera(List.of());
-        antigua.setProveedor(proveedorRepository.findById(base.getIdProveedor()).orElseThrow());
-        antigua.setUsuario(usuarioRepository.findById(base.getIdUsuario()).orElseThrow());
+        antigua.setProveedor(proveedor);
+        antigua.setUsuario(admin);
         antigua.setTotal(new BigDecimal("50.00"));
         antigua = em.merge(antigua);
         em.flush();
