@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface    UsuarioRepository extends JpaRepository<UsuarioEntity, Integer> {
 
@@ -61,4 +63,23 @@ public interface    UsuarioRepository extends JpaRepository<UsuarioEntity, Integ
     @Query("UPDATE UsuarioEntity u SET u.otpCode = null, u.otpExpiracion = null, u.otpIntentos = 0 " +
             "WHERE u.idUsuario = :id")
     void limpiarOtp(@Param("id") Integer id);
+
+    /** Misma búsqueda y orden que {@link #buscarYOrdenarPorNombre}, paginada (el id desempata). */
+    @Query(value = "SELECT u FROM UsuarioEntity u WHERE u.estado = 1 AND " +
+            "(:query IS NULL OR :query = '' OR " +
+            "LOWER(REPLACE(u.nombres, ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%')) OR " +
+            "LOWER(REPLACE(u.apellidos, ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%')) OR " +
+            "LOWER(REPLACE(CONCAT(u.nombres, ' ', u.apellidos), ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%'))) " +
+            "ORDER BY " +
+            "CASE WHEN :orden = 'desc' THEN u.nombres END DESC, " +
+            "CASE WHEN :orden = 'asc' OR :orden IS NULL OR :orden = '' THEN u.nombres END ASC, " +
+            "u.idUsuario ASC",
+            countQuery = "SELECT COUNT(u) FROM UsuarioEntity u WHERE u.estado = 1 AND " +
+                    "(:query IS NULL OR :query = '' OR " +
+                    "LOWER(REPLACE(u.nombres, ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%')) OR " +
+                    "LOWER(REPLACE(u.apellidos, ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%')) OR " +
+                    "LOWER(REPLACE(CONCAT(u.nombres, ' ', u.apellidos), ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%')))")
+    Page<UsuarioEntity> buscarPaginado(@Param("query") String query,
+                                       @Param("orden") String orden,
+                                       Pageable pageable);
 }

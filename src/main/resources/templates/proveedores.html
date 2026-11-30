@@ -39,7 +39,7 @@
         <div class="card border-0 p-4 shadow-sm bg-white rounded-3">
 
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <span class="fw-semibold text-secondary" th:text="${(proveedores != null ? #lists.size(proveedores) : 0) + ' proveedores registrados'}">0 proveedores registrados</span>
+                <span class="fw-semibold text-secondary" th:text="${(pagina != null ? pagina.totalElements : 0) + ' proveedores registrados'}">0 proveedores registrados</span>
                 <span th:if="${(query != null && !query.isEmpty()) || (orden != null && orden == 'desc')}" class="badge bg-light text-dark border">
                     <span th:if="${query != null && !query.isEmpty()}" th:text="'Filtrado por: &quot;' + ${query} + '&quot;'"></span>
                     <span th:if="${orden != null}" class="ms-1 fw-bold" th:text="'(' + (${orden == 'desc' ? 'Z-A' : 'A-Z'}) + ')'"></span>
@@ -134,7 +134,8 @@
                     </tbody>
                 </table>
             </div>
-
+            <!-- Paginación (conserva los filtros actuales) -->
+            <div th:replace="~{fragment/paginacion :: paginacion(${pagina}, ${paginaBase})}"></div>
         </div>
     </main>
 </div>

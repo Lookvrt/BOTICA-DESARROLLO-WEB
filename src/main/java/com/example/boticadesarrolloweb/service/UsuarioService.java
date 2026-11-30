@@ -6,7 +6,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.example.boticadesarrolloweb.exception.NegocioException;
-
+import com.example.boticadesarrolloweb.util.Paginacion;
+import org.springframework.data.domain.Page;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
@@ -111,5 +113,12 @@ public class UsuarioService {
         usuario.setIntentosFallidos(0);
         usuario.setBloqueadoHasta(null);
         usuarioRepository.save(usuario);
+    }
+
+    /** Una página de usuarios activos (búsqueda y orden por nombre resueltos en BD). */
+    @Transactional(readOnly = true)
+    public Page<UsuarioEntity> paginar(String query, String orden, Integer pagina) {
+        String queryLimpia = (query != null) ? query.trim() : null;
+        return Paginacion.consultar(pagina, pageable -> usuarioRepository.buscarPaginado(queryLimpia, orden, pageable));
     }
 }

@@ -149,7 +149,7 @@
 
             <!-- Resumen de resultados -->
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <span class="fw-semibold text-secondary small" th:text="${#lists.size(items) + ' productos registrados'}">0 productos registrados</span>
+                <span class="fw-semibold text-secondary small" th:text="${pagina.totalElements + ' productos registrados'}">0 productos registrados</span>
             </div>
 
             <!-- Tabla de Inventario -->
@@ -282,7 +282,8 @@
                     </tbody>
                 </table>
             </div>
-
+            <!-- Paginación (conserva los filtros actuales) -->
+            <div th:replace="~{fragment/paginacion :: paginacion(${pagina}, ${paginaBase})}"></div>
         </div>
     </main>
 </div>

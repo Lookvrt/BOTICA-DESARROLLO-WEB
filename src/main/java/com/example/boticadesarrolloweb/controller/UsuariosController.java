@@ -10,6 +10,10 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import com.example.boticadesarrolloweb.util.Paginacion;
+import org.springframework.data.domain.Page;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import java.util.List;
 
@@ -39,11 +43,18 @@ public class UsuariosController {
     @GetMapping
     public String usuarios(@RequestParam(name = "q", required = false) String query,
                            @RequestParam(name = "orden", required = false, defaultValue = "asc") String orden,
+                           @RequestParam(name = "pagina", required = false) Integer pagina,
                            Model model) {
-        List<UsuarioEntity> lista = usuarioService.listar(query, orden);
+        Page<UsuarioEntity> resultado = usuarioService.paginar(query, orden, pagina);
 
-        model.addAttribute("usuarios", lista);
-        model.addAttribute("totalUsuarios", lista.size());
+        Map<String, Object> filtros = new LinkedHashMap<>();
+        filtros.put("q", query != null ? query.trim() : null);
+        filtros.put("orden", "desc".equals(orden) ? "desc" : null);
+
+        model.addAttribute("usuarios", resultado.getContent());
+        model.addAttribute("pagina", resultado);
+        model.addAttribute("paginaBase", Paginacion.base("/usuarios", filtros));
+        model.addAttribute("totalUsuarios", resultado.getTotalElements());
         model.addAttribute("query", query);
         model.addAttribute("orden", orden);
         model.addAttribute("roles", Rol.values());

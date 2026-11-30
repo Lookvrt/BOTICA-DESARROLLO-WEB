@@ -11,8 +11,10 @@ import com.example.boticadesarrolloweb.service.LoteService;
 import com.example.boticadesarrolloweb.service.ProductoService;
 import com.example.boticadesarrolloweb.service.UsuarioService;
 import com.example.boticadesarrolloweb.util.FechaBotica;
+import com.example.boticadesarrolloweb.util.Paginacion;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -25,6 +27,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -45,30 +48,32 @@ public class InventarioController {
     public String inventario(@RequestParam(name = "q", required = false) String query,
                              @RequestParam(name = "categoria", required = false) Integer idCategoria,
                              @RequestParam(name = "stock", required = false) String filtroStock,
+                             @RequestParam(name = "pagina", required = false) Integer pagina,
                              Model model) {
 
-        List<InventarioItemDto> items = productoService.listarInventario(query, idCategoria, filtroStock);
+        Page<InventarioItemDto> pag = productoService.paginarInventario(query, idCategoria, filtroStock, pagina);
         List<CategoriaEntity> categorias = categoriaService.listarActivas();
+        ProductoService.ResumenInventario resumen = productoService.resumenInventario();
 
-        // Calcular métricas para las tarjetas de resumen
-        List<InventarioItemDto> todos = productoService.listarInventario(null, null, null);
-        long enStock = todos.stream().filter(i -> "NORMAL".equals(i.getEstadoStock())).count();
-        long criticos = todos.stream().filter(i -> "CRITICO".equals(i.getEstadoStock())).count();
-        long agotados = todos.stream().filter(i -> "AGOTADO".equals(i.getEstadoStock())).count();
-        long porVencer = todos.stream().filter(InventarioItemDto::isProximoAVencer).count();
-
-        model.addAttribute("items", items);
+        model.addAttribute("items", pag.getContent());
+        model.addAttribute("pagina", pag);
         model.addAttribute("categorias", categorias);
-        model.addAttribute("totalProductos", todos.size());
-        model.addAttribute("totalEnStock", enStock);
-        model.addAttribute("totalCriticos", criticos);
-        model.addAttribute("totalAgotados", agotados);
-        model.addAttribute("totalPorVencer", porVencer);
+        model.addAttribute("totalProductos", resumen.total());
+        model.addAttribute("totalEnStock", resumen.enStock());
+        model.addAttribute("totalCriticos", resumen.criticos());
+        model.addAttribute("totalAgotados", resumen.agotados());
+        model.addAttribute("totalPorVencer", resumen.porVencer());
 
-        // Mantener parámetros de filtro en la vista
+        // Mantener parámetros de filtro en la vista y en los enlaces de página
         model.addAttribute("query", query != null ? query : "");
         model.addAttribute("categoriaSeleccionada", idCategoria != null ? idCategoria : 0);
         model.addAttribute("stockSeleccionado", filtroStock != null ? filtroStock : "TODOS");
+
+        Map<String, Object> filtros = new LinkedHashMap<>();
+        filtros.put("q", query != null ? query.trim() : null);
+        filtros.put("categoria", idCategoria != null && idCategoria != 0 ? idCategoria : null);
+        filtros.put("stock", filtroStock != null && !"TODOS".equalsIgnoreCase(filtroStock.trim()) ? filtroStock.trim() : null);
+        model.addAttribute("paginaBase", Paginacion.base("/inventario", filtros));
 
         return "inventario";
     }

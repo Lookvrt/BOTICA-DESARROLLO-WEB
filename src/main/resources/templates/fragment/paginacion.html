@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Controles de paginación (Bootstrap 5.3). Uso:
+    <div th:replace="~{fragment/paginacion :: paginacion(${pagina}, ${paginaBase})}"></div>
+  - pagina:     el objeto Page de Spring Data (number va de 0 en adelante; en la URL la página va desde 1).
+  - base:       prefijo de los enlaces con los filtros ya codificados y terminado en ? o & (ver util/Paginacion.base).
+  No se dibuja nada si hay una sola página.
+-->
+<div th:fragment="paginacion(pagina, base)" th:if="${pagina != null and pagina.totalPages > 1}"
+     class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 mt-3">
+
+    <small class="text-muted"
+           th:text="${'Mostrando ' + (pagina.number * pagina.size + 1) + '–' + (pagina.number * pagina.size + pagina.numberOfElements) + ' de ' + pagina.totalElements}">
+        Mostrando 1–10 de 25
+    </small>
+
+    <nav aria-label="Paginación">
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item" th:classappend="${pagina.first} ? 'disabled'">
+                <a class="page-link" th:href="@{${base + 'pagina=' + pagina.number}}" aria-label="Anterior">&laquo;</a>
+            </li>
+
+            <!-- Primera, última y dos páginas a cada lado de la actual; «…» en los saltos -->
+            <th:block th:each="n : ${#numbers.sequence(1, pagina.totalPages)}">
+                <li class="page-item"
+                    th:if="${n == 1 or n == pagina.totalPages or (n >= pagina.number - 1 and n <= pagina.number + 3)}"
+                    th:classappend="${n == pagina.number + 1} ? 'active'">
+                    <a class="page-link" th:href="@{${base + 'pagina=' + n}}" th:text="${n}">1</a>
+                </li>
+                <li class="page-item disabled"
+                    th:if="${(n == pagina.number - 2 and n > 1) or (n == pagina.number + 4 and n < pagina.totalPages)}">
+                    <span class="page-link">…</span>
+                </li>
+            </th:block>
+
+            <li class="page-item" th:classappend="${pagina.last} ? 'disabled'">
+                <a class="page-link" th:href="@{${base + 'pagina=' + (pagina.number + 2)}}" aria-label="Siguiente">&raquo;</a>
+            </li>
+        </ul>
+    </nav>
+</div>
+</body>
+</html>

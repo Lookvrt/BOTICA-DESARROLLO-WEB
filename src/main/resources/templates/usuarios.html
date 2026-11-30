@@ -155,7 +155,8 @@
                     </tbody>
                 </table>
             </div>
-
+            <!-- Paginación (conserva los filtros actuales) -->
+            <div th:replace="~{fragment/paginacion :: paginacion(${pagina}, ${paginaBase})}"></div>
         </div>
     </main>
 </div>

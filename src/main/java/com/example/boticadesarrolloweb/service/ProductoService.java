@@ -2,20 +2,25 @@ package com.example.boticadesarrolloweb.service;
 
 import com.example.boticadesarrolloweb.entity.LoteEntity;
 import com.example.boticadesarrolloweb.entity.ProductoEntity;
+import com.example.boticadesarrolloweb.exception.NegocioException;
 import com.example.boticadesarrolloweb.model.InventarioItemDto;
 import com.example.boticadesarrolloweb.repository.LoteRepository;
 import com.example.boticadesarrolloweb.repository.ProductoRepository;
+import com.example.boticadesarrolloweb.util.FechaBotica;
+import com.example.boticadesarrolloweb.util.Paginacion;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.example.boticadesarrolloweb.exception.NegocioException;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
-import java.util.Map;
 
 @Slf4j
 @Service
@@ -55,6 +60,56 @@ public class ProductoService {
         }
 
         return items;
+    }
+
+    /** Conteos de las tarjetas de resumen del inventario (todos los productos activos, sin filtros). */
+    public record ResumenInventario(long total, long enStock, long criticos, long agotados, long porVencer) {
+    }
+
+    /**
+     * Una página del inventario. El filtro por estado de stock, la búsqueda y el orden se resuelven en BD para que
+     * cada página traiga sus 10 filas completas; los lotes se cargan solo de los productos de la página.
+     */
+    @Transactional(readOnly = true)
+    public Page<InventarioItemDto> paginarInventario(String query, Integer idCategoria, String filtroStock, Integer pagina) {
+        String queryLimpio = (query != null) ? query.trim() : "";
+        String estado = normalizarEstadoStock(filtroStock);
+        LocalDate hoy = FechaBotica.hoy();
+
+        Page<ProductoEntity> productos = Paginacion.consultar(pagina,
+                pageable -> productoRepository.buscarInventario(queryLimpio, idCategoria, estado, hoy, pageable));
+
+        Map<Integer, List<LoteEntity>> lotesPorProducto = productos.isEmpty() ? Map.of()
+                : loteRepository.findByProductoIdProductoInOrderByFechaVencimientoAsc(
+                        productos.getContent().stream().map(ProductoEntity::getIdProducto).toList())
+                .stream()
+                .collect(Collectors.groupingBy(l -> l.getProducto().getIdProducto()));
+
+        return productos.map(p -> InventarioItemDto.from(p, lotesPorProducto.getOrDefault(p.getIdProducto(), List.of())));
+    }
+
+    /** Tarjetas de resumen con consultas COUNT, sin cargar productos ni lotes. */
+    @Transactional(readOnly = true)
+    public ResumenInventario resumenInventario() {
+        LocalDate hoy = FechaBotica.hoy();
+        return new ResumenInventario(
+                productoRepository.contarPorEstadoStock(null, hoy),
+                productoRepository.contarPorEstadoStock("NORMAL", hoy),
+                productoRepository.contarPorEstadoStock("CRITICO", hoy),
+                productoRepository.contarPorEstadoStock("AGOTADO", hoy),
+                productoRepository.contarPorVencer(hoy, hoy.plusDays(InventarioItemDto.DIAS_POR_VENCER)));
+    }
+
+    /** «TODOS», vacío o un valor desconocido significan «sin filtro» (null). */
+    private static String normalizarEstadoStock(String filtro) {
+        if (filtro == null || filtro.isBlank()) {
+            return null;
+        }
+        String estado = filtro.trim().toUpperCase(Locale.ROOT);
+        return switch (estado) {
+            case "NORMAL", "CRITICO", "AGOTADO" -> estado;
+            default -> null;
+        };
     }
 
     public Optional<ProductoEntity> buscarPorId(Integer id) {

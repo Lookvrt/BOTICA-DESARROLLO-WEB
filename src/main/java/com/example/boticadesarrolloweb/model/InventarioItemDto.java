@@ -28,6 +28,7 @@ public class InventarioItemDto {
     private Integer stockVendible;
     private Integer unidadesVencidas;
     private List<LoteEntity> lotes;
+    public static final int DIAS_POR_VENCER = 45;
 
     public static InventarioItemDto from(ProductoEntity producto, List<LoteEntity> lotes) {
         int stock = lotes.stream()
@@ -80,7 +81,7 @@ public class InventarioItemDto {
         if (loteMasCercano.isPresent()) {
             proximoVenc = loteMasCercano.get().getFechaVencimiento();
             dias = ChronoUnit.DAYS.between(hoy, proximoVenc);
-            proximo = dias <= 45;
+            proximo = dias <= DIAS_POR_VENCER;
         }
         venc = stockVendible == 0 && unidadesVencidas > 0;
 

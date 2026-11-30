@@ -1,6 +1,7 @@
 package com.example.boticadesarrolloweb.repository;
 
 import com.example.boticadesarrolloweb.entity.ProductoEntity;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -51,4 +52,33 @@ public interface ProductoRepository extends JpaRepository<ProductoEntity, Intege
     @Query(value = "SELECT COUNT(*) FROM productos WHERE codigo = :codigo AND id_producto <> :idExcluir",
             nativeQuery = true)
     long contarPorCodigo(@Param("codigo") String codigo, @Param("idExcluir") Integer idExcluir);
+
+    String STOCK_VENDIBLE = "(SELECT COALESCE(SUM(l.stockActual), 0) FROM LoteEntity l " +
+            "WHERE l.producto = p AND l.fechaVencimiento >= :hoy)";
+
+    String FILTRO_ESTADO_STOCK = "(:estadoStock IS NULL OR " +
+            "(:estadoStock = 'AGOTADO' AND " + STOCK_VENDIBLE + " = 0) OR " +
+            "(:estadoStock = 'CRITICO' AND " + STOCK_VENDIBLE + " > 0 AND " + STOCK_VENDIBLE + " <= p.stockMinimo) OR " +
+            "(:estadoStock = 'NORMAL' AND " + STOCK_VENDIBLE + " > p.stockMinimo))";
+
+    String FILTRO_INVENTARIO = "p.estado = 1 AND " +
+            "(:idCategoria IS NULL OR :idCategoria = 0 OR p.categoria.idCategoria = :idCategoria) AND " +
+            "(:query IS NULL OR :query = '' OR LOWER(REPLACE(p.nombre, ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%'))) AND " +
+            FILTRO_ESTADO_STOCK;
+
+    @Query(value = "SELECT p FROM ProductoEntity p LEFT JOIN FETCH p.categoria WHERE " + FILTRO_INVENTARIO +
+            " ORDER BY p.idProducto DESC",
+            countQuery = "SELECT COUNT(p) FROM ProductoEntity p WHERE " + FILTRO_INVENTARIO)
+    Page<ProductoEntity> buscarInventario(@Param("query") String query,
+                                          @Param("idCategoria") Integer idCategoria,
+                                          @Param("estadoStock") String estadoStock,
+                                          @Param("hoy") LocalDate hoy,
+                                          Pageable pageable);
+
+    @Query("SELECT COUNT(p) FROM ProductoEntity p WHERE p.estado = 1 AND " + FILTRO_ESTADO_STOCK)
+    long contarPorEstadoStock(@Param("estadoStock") String estadoStock, @Param("hoy") LocalDate hoy);
+
+    @Query("SELECT COUNT(p) FROM ProductoEntity p WHERE p.estado = 1 AND EXISTS (SELECT 1 FROM LoteEntity l " +
+            "WHERE l.producto = p AND l.stockActual > 0 AND l.fechaVencimiento >= :hoy AND l.fechaVencimiento <= :limite)")
+    long contarPorVencer(@Param("hoy") LocalDate hoy, @Param("limite") LocalDate limite);
 }

@@ -14,6 +14,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.example.boticadesarrolloweb.exception.NegocioException;
+import com.example.boticadesarrolloweb.util.Paginacion;
+import org.springframework.data.domain.Page;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Controller
 public class ProveedoresController {
@@ -28,9 +32,10 @@ public class ProveedoresController {
     public String proveedores(
             @RequestParam(name = "q", required = false) String query,
             @RequestParam(name = "orden", required = false, defaultValue = "asc") String orden,
+            @RequestParam(name = "pagina", required = false) Integer pagina,
             Model model) {
         model.addAttribute("proveedor", new Proveedor());
-        model.addAttribute("proveedores", proveedorService.listarProveedores(query, orden));
+        cargarListado(model, query, orden, pagina);
         model.addAttribute("query", query);
         model.addAttribute("orden", orden);
         return "proveedores";
@@ -46,6 +51,7 @@ public class ProveedoresController {
         if (resultado.hasErrors()) {
             model.addAttribute("proveedores", proveedorService.listarProveedores(null, "asc"));
             model.addAttribute("modalAbrir", proveedor.getIdProveedor() == null ? "nuevo" : "editar");
+            cargarListado(model, null, "asc", 1);
             return "proveedores";
         }
 
@@ -95,5 +101,16 @@ public class ProveedoresController {
         proveedorService.eliminarProveedor(id);
         redirectAttributes.addFlashAttribute("mensaje", "Proveedor eliminado correctamente.");
         return "redirect:/proveedores";
+    }
+
+    /** Página de proveedores y el prefijo de sus enlaces (conserva búsqueda y orden). */
+    private void cargarListado(Model model, String query, String orden, Integer pagina) {
+        Page<ProveedorEntity> resultado = proveedorService.paginar(query, orden, pagina);
+        Map<String, Object> filtros = new LinkedHashMap<>();
+        filtros.put("q", query != null ? query.trim() : null);
+        filtros.put("orden", "desc".equals(orden) ? "desc" : null);
+        model.addAttribute("proveedores", resultado.getContent());
+        model.addAttribute("pagina", resultado);
+        model.addAttribute("paginaBase", Paginacion.base("/proveedores", filtros));
     }
 }
