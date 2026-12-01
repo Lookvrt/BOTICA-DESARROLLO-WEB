@@ -1,5 +1,7 @@
 package com.example.boticadesarrolloweb.repository;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import com.example.boticadesarrolloweb.entity.VentaEntity;
 import com.example.boticadesarrolloweb.enums.EstadoVenta;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,12 +27,28 @@ public interface VentaRepository extends JpaRepository<VentaEntity, Integer> {
 
     boolean existsByClienteIdCliente(Integer idCliente);
 
-    /** Listado del módulo Ventas: por comprobante, razón social o RUC del cliente; más recientes primero. */
-    @Query("SELECT v FROM VentaEntity v LEFT JOIN FETCH v.cliente c JOIN FETCH v.usuario u WHERE " +
-            "(:q IS NULL OR :q = '' OR LOWER(v.numeroComprobante) LIKE LOWER(CONCAT('%', :q, '%')) " +
-            "OR LOWER(c.razonSocial) LIKE LOWER(CONCAT('%', :q, '%')) OR c.ruc LIKE CONCAT('%', :q, '%')) " +
-            "ORDER BY v.fechaVenta DESC, v.idVenta DESC")
-    List<VentaEntity> buscarParaListado(@Param("q") String q);
+    /**
+     * Filtro del listado de Ventas: cliente (razón social) o RUC contra el patrón de {@code Busqueda.patron}; con
+     * {@code :publicoGeneral} también las ventas sin cliente (boletas del Punto de Venta). Rango de fechas con
+     * límite superior exclusivo (el inicio del día siguiente al «Hasta»).
+     */
+    String FILTRO_LISTADO = "((:patron IS NULL OR (:publicoGeneral = true AND v.cliente IS NULL) OR " +
+            "LOWER(REPLACE(c.razonSocial, ' ', '')) LIKE :patron ESCAPE '!' OR c.ruc LIKE :patron ESCAPE '!') AND " +
+            "(:desde IS NULL OR v.fechaVenta >= :desde) AND " +
+            "(:hastaExclusivo IS NULL OR v.fechaVenta < :hastaExclusivo))";
+
+    /** Listado paginado del módulo Ventas. {@code orden}: «asc» = más antiguas primero; otro valor = más recientes. */
+    @Query(value = "SELECT v FROM VentaEntity v LEFT JOIN FETCH v.cliente c JOIN FETCH v.usuario u WHERE " + FILTRO_LISTADO +
+            " ORDER BY CASE WHEN :orden = 'asc' THEN v.fechaVenta END ASC, " +
+            "CASE WHEN :orden = 'asc' THEN v.idVenta END ASC, " +
+            "v.fechaVenta DESC, v.idVenta DESC",
+            countQuery = "SELECT COUNT(v) FROM VentaEntity v LEFT JOIN v.cliente c WHERE " + FILTRO_LISTADO)
+    Page<VentaEntity> buscarPaginado(@Param("patron") String patron,
+                                     @Param("publicoGeneral") boolean publicoGeneral,
+                                     @Param("desde") LocalDateTime desde,
+                                     @Param("hastaExclusivo") LocalDateTime hastaExclusivo,
+                                     @Param("orden") String orden,
+                                     Pageable pageable);
 
     /** Último número de una serie (p. ej. 'F001-'); el relleno con ceros hace que MAX funcione como texto. */
     @Query(value = "SELECT v.numero_comprobante FROM ventas v " +

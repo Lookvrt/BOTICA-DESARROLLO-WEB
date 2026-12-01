@@ -1,5 +1,9 @@
 package com.example.boticadesarrolloweb.service;
 
+import java.time.LocalDateTime;
+import com.example.boticadesarrolloweb.util.Paginacion;
+import com.example.boticadesarrolloweb.util.Busqueda;
+import org.springframework.data.domain.Page;
 import com.example.boticadesarrolloweb.entity.*;
 import com.example.boticadesarrolloweb.enums.EstadoCompra;
 import com.example.boticadesarrolloweb.model.Compra;
@@ -61,15 +65,16 @@ public class CompraService {
                                  BigDecimal precioCompra, Integer stockVendible, Integer stockMinimo) {
     }
 
+    /** Compras registradas, paginadas: por proveedor (sin espacios ni mayúsculas) y rango de fechas inclusivo. */
     @Transactional(readOnly = true)
-    public List<CompraEntity> listarCompras() {
-        return listarCompras(null, "asc");
-    }
-
-    @Transactional(readOnly = true)
-    public List<CompraEntity> listarCompras(String query, String orden) {
-        String queryLimpia = (query != null) ? query.trim() : null;
-        return compraRepository.buscarYOrdenarPorProveedor(queryLimpia, orden, EstadoCompra.REGISTRADA);
+    public Page<CompraEntity> listarCompras(String query, LocalDate desde, LocalDate hasta, String orden, Integer pagina) {
+        Busqueda.validarRango(desde, hasta);
+        String patron = Busqueda.patron(query);
+        LocalDateTime inicio = Busqueda.inicio(desde);
+        LocalDateTime finExclusivo = Busqueda.finExclusivo(hasta);
+        String ordenFecha = Busqueda.ordenFecha(orden);
+        return Paginacion.consultar(pagina, pageable -> compraRepository.buscarPaginado(
+                patron, EstadoCompra.REGISTRADA, inicio, finExclusivo, ordenFecha, pageable));
     }
 
     /** Id del usuario autenticado (por su nombre de usuario o correo), para registrar quién hace la compra. */

@@ -1,5 +1,7 @@
 package com.example.boticadesarrolloweb.repository;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import com.example.boticadesarrolloweb.entity.CompraEntity;
 import com.example.boticadesarrolloweb.enums.EstadoCompra;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,13 +19,22 @@ public interface CompraRepository extends JpaRepository<CompraEntity, Integer> {
                                         @Param("inicio") LocalDateTime inicio,
                                         @Param("fin") LocalDateTime fin);
 
-    @Query("SELECT c FROM CompraEntity c WHERE c.estado = :estado " +
-            "AND (:query IS NULL OR :query = '' OR " +
-            "LOWER(REPLACE(c.proveedor.razonSocial, ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%'))) " +
-            "ORDER BY " +
-            "CASE WHEN :orden = 'desc' THEN c.proveedor.razonSocial END DESC, " +
-            "CASE WHEN :orden = 'asc' OR :orden IS NULL OR :orden = '' THEN c.proveedor.razonSocial END ASC")
-    List<CompraEntity> buscarYOrdenarPorProveedor(@Param("query") String query,
-                                                  @Param("orden") String orden,
-                                                  @Param("estado") EstadoCompra estado);
+    /** Proveedor contra el patrón de {@code Busqueda.patron} y rango de fechas con límite superior exclusivo. */
+    String FILTRO_LISTADO = "c.estado = :estado AND " +
+            "(:patron IS NULL OR LOWER(REPLACE(pr.razonSocial, ' ', '')) LIKE :patron ESCAPE '!') AND " +
+            "(:desde IS NULL OR c.fechaCompra >= :desde) AND " +
+            "(:hastaExclusivo IS NULL OR c.fechaCompra < :hastaExclusivo)";
+
+    /** Listado paginado de compras. {@code orden}: «asc» = más antiguas primero; otro valor = más recientes. */
+    @Query(value = "SELECT c FROM CompraEntity c JOIN FETCH c.proveedor pr WHERE " + FILTRO_LISTADO +
+            " ORDER BY CASE WHEN :orden = 'asc' THEN c.fechaCompra END ASC, " +
+            "CASE WHEN :orden = 'asc' THEN c.idCompra END ASC, " +
+            "c.fechaCompra DESC, c.idCompra DESC",
+            countQuery = "SELECT COUNT(c) FROM CompraEntity c JOIN c.proveedor pr WHERE " + FILTRO_LISTADO)
+    Page<CompraEntity> buscarPaginado(@Param("patron") String patron,
+                                      @Param("estado") EstadoCompra estado,
+                                      @Param("desde") LocalDateTime desde,
+                                      @Param("hastaExclusivo") LocalDateTime hastaExclusivo,
+                                      @Param("orden") String orden,
+                                      Pageable pageable);
 }

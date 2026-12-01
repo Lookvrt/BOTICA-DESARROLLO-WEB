@@ -1,5 +1,9 @@
 package com.example.boticadesarrolloweb.service;
 
+import java.time.LocalDateTime;
+import com.example.boticadesarrolloweb.util.Paginacion;
+import com.example.boticadesarrolloweb.util.Busqueda;
+import org.springframework.data.domain.Page;
 import com.example.boticadesarrolloweb.entity.*;
 import com.example.boticadesarrolloweb.enums.EstadoVenta;
 import com.example.boticadesarrolloweb.model.DetalleVenta;
@@ -45,8 +49,15 @@ public class GestionVentaService {
     private final BloqueoService bloqueoService;
 
     @Transactional(readOnly = true)
-    public List<VentaEntity> listar(String q) {
-        return ventaRepository.buscarParaListado(q != null ? q.trim() : null);
+    public Page<VentaEntity> listar(String q, LocalDate desde, LocalDate hasta, String orden, Integer pagina) {
+        Busqueda.validarRango(desde, hasta);
+        String patron = Busqueda.patron(q);
+        boolean publicoGeneral = Busqueda.esPublicoGeneral(q);
+        LocalDateTime inicio = Busqueda.inicio(desde);
+        LocalDateTime finExclusivo = Busqueda.finExclusivo(hasta);
+        String ordenFecha = Busqueda.ordenFecha(orden);
+        return Paginacion.consultar(pagina, pageable ->
+                ventaRepository.buscarPaginado(patron, publicoGeneral, inicio, finExclusivo, ordenFecha, pageable));
     }
 
     /** Id del usuario a partir de su username o email (para sesiones remember-me o pruebas). */

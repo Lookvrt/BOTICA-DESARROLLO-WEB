@@ -1,5 +1,11 @@
 package com.example.boticadesarrolloweb.controller;
 
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.time.LocalDate;
+import com.example.boticadesarrolloweb.util.Paginacion;
+import com.example.boticadesarrolloweb.util.Busqueda;
+import org.springframework.data.domain.Page;
 import com.example.boticadesarrolloweb.entity.CompraEntity;
 import com.example.boticadesarrolloweb.model.Compra;
 
@@ -33,9 +39,27 @@ public class ComprasController {
         this.proveedorService = proveedorService;
     }
 
-    private void cargarListas(Model model, String query, String orden, HttpSession session) {
-        model.addAttribute("compras", compraService.listarCompras(query, orden));
+    /** Listado con los valores por defecto (sin filtros, más recientes primero, página 1): para las vistas de error y edición. */
+    private void cargarListas(Model model, HttpSession session) {
+        cargarListas(model, null, null, null, "desc", 1, session);
+    }
+
+    private void cargarListas(Model model, String query, LocalDate desde, LocalDate hasta, String orden,
+                              Integer pagina, HttpSession session) {
+        Page<CompraEntity> resultado = compraService.listarCompras(query, desde, hasta, orden, pagina);
+        Map<String, Object> filtros = new LinkedHashMap<>();
+        filtros.put("q", query != null ? query.trim() : null);
+        filtros.put("desde", desde);
+        filtros.put("hasta", hasta);
+        filtros.put("orden", "asc".equals(Busqueda.ordenFecha(orden)) ? "asc" : null);
+        model.addAttribute("compras", resultado.getContent());
+        model.addAttribute("pagina", resultado);
+        model.addAttribute("paginaBase", Paginacion.base("/compras", filtros));
         model.addAttribute("proveedores", proveedorService.listarProveedores());
+        model.addAttribute("query", query);
+        model.addAttribute("desde", desde);
+        model.addAttribute("hasta", hasta);
+        model.addAttribute("orden", Busqueda.ordenFecha(orden));
         model.addAttribute("responsable", etiquetaResponsable((Compra) model.getAttribute("compra"), session));
     }
 
@@ -61,7 +85,10 @@ public class ComprasController {
     @GetMapping("/compras")
     public String compras(
             @RequestParam(name = "q", required = false) String query,
-            @RequestParam(name = "orden", required = false, defaultValue = "asc") String orden,
+            @RequestParam(name = "desde", required = false) String desde,
+            @RequestParam(name = "hasta", required = false) String hasta,
+            @RequestParam(name = "orden", required = false, defaultValue = "desc") String orden,
+            @RequestParam(name = "pagina", required = false) Integer pagina,
             @RequestParam(name = "alerta", required = false) List<Integer> idsAlerta,
             HttpSession session,
             Model model) {
@@ -82,9 +109,7 @@ public class ComprasController {
             model.addAttribute("compra", compra);
         }
 
-        cargarListas(model, query, orden, session);
-        model.addAttribute("query", query);
-        model.addAttribute("orden", orden);
+        cargarListas(model, query, Busqueda.fecha(desde), Busqueda.fecha(hasta), orden, pagina, session);
 
         return "compras";
     }
@@ -140,7 +165,7 @@ public class ComprasController {
     /** Vuelve a mostrar el modal con los datos ingresados (sin perder los productos agregados). */
     private String volverAlFormulario(Compra compra, Model model, String error, HttpSession session) {
         compraService.completarDatosVista(compra);
-        cargarListas(model, null, "asc", session);
+        cargarListas(model, session);
         model.addAttribute("modalAbrir", compra.getIdCompra() == null ? "nuevo" : "editar");
         model.addAttribute("compraSinProductos", compraService.esCompraSinProductos(compra.getIdCompra()));
         model.addAttribute("error", error);
@@ -153,7 +178,7 @@ public class ComprasController {
         model.addAttribute("compra", compra);
         model.addAttribute("modalAbrir", "editar");
         model.addAttribute("compraSinProductos", compra.getDetalles().isEmpty());
-        cargarListas(model, null, "asc", session);
+        cargarListas(model, session);
         return "compras";
     }
 

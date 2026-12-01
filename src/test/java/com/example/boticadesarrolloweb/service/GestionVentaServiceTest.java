@@ -221,10 +221,11 @@ public class GestionVentaServiceTest {
                 List.of(new PuntoVentaDto.ItemVenta(p.getIdProducto(), 1))), idAdmin());
         em.flush();
 
-        List<VentaEntity> porRuc = gestionVentaService.listar(c.getRuc());
+        List<VentaEntity> porRuc = gestionVentaService.listar(c.getRuc(), null, null, "desc", 1).getContent();
         assertEquals(1, porRuc.size());
         assertEquals(f.getIdVenta(), porRuc.get(0).getIdVenta());
-        assertTrue(gestionVentaService.listar(null).stream().anyMatch(v -> v.getCliente() == null),
+        assertTrue(gestionVentaService.listar(null, null, null, "desc", 1).getContent().stream()
+                        .anyMatch(v -> v.getCliente() == null),
                 "Las boletas del Punto de Venta (sin cliente) también aparecen");
     }
 }

@@ -1,5 +1,11 @@
 package com.example.boticadesarrolloweb.controller;
 
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.time.LocalDate;
+import com.example.boticadesarrolloweb.util.Paginacion;
+import com.example.boticadesarrolloweb.util.Busqueda;
+import org.springframework.data.domain.Page;
 import com.example.boticadesarrolloweb.entity.VentaEntity;
 import com.example.boticadesarrolloweb.enums.MetodoPago;
 import com.example.boticadesarrolloweb.model.PuntoVentaDto.ProductoVenta;
@@ -34,11 +40,28 @@ public class VentasController {
     private final PuntoVentaService puntoVentaService;
     private final ClienteService clienteService;
 
-    private void cargarListado(Model model, String q, HttpSession session) {
-        model.addAttribute("ventas", gestionVentaService.listar(q));
+    /** Listado con los valores por defecto (sin filtros, más recientes primero, página 1): para las vistas de error y edición. */
+    private void cargarListado(Model model, HttpSession session) {
+        cargarListado(model, null, null, null, "desc", 1, session);
+    }
+
+    private void cargarListado(Model model, String q, LocalDate desde, LocalDate hasta, String orden,
+                               Integer pagina, HttpSession session) {
+        Page<VentaEntity> resultado = gestionVentaService.listar(q, desde, hasta, orden, pagina);
+        Map<String, Object> filtros = new LinkedHashMap<>();
+        filtros.put("q", q != null ? q.trim() : null);
+        filtros.put("desde", desde);
+        filtros.put("hasta", hasta);
+        filtros.put("orden", "asc".equals(Busqueda.ordenFecha(orden)) ? "asc" : null);
+        model.addAttribute("ventas", resultado.getContent());
+        model.addAttribute("pagina", resultado);
+        model.addAttribute("paginaBase", Paginacion.base("/ventas", filtros));
         model.addAttribute("clientes", clienteService.listarActivos());
         model.addAttribute("metodosPago", MetodoPago.values());
         model.addAttribute("query", q);
+        model.addAttribute("desde", desde);
+        model.addAttribute("hasta", hasta);
+        model.addAttribute("orden", Busqueda.ordenFecha(orden));
         model.addAttribute("responsable", etiquetaResponsable((Venta) model.getAttribute("venta"), session));
     }
 
@@ -55,13 +78,17 @@ public class VentasController {
 
     @GetMapping
     public String ventas(@RequestParam(name = "q", required = false) String q,
+                         @RequestParam(name = "desde", required = false) String desde,
+                         @RequestParam(name = "hasta", required = false) String hasta,
+                         @RequestParam(name = "orden", required = false, defaultValue = "desc") String orden,
+                         @RequestParam(name = "pagina", required = false) Integer pagina,
                          HttpSession session, Model model) {
         if (!model.containsAttribute("venta")) {
             Venta venta = new Venta();
             venta.setTipoComprobante(GestionVentaService.TIPO_FACTURA);
             model.addAttribute("venta", venta);
         }
-        cargarListado(model, q, session);
+        cargarListado(model, q, Busqueda.fecha(desde), Busqueda.fecha(hasta), orden, pagina, session);
         return "ventas";
     }
 
@@ -71,7 +98,7 @@ public class VentasController {
         model.addAttribute("venta", venta);
         model.addAttribute("modalAbrir", "editar");
         model.addAttribute("ventaSinProductos", venta.getDetalles().isEmpty());
-        cargarListado(model, null, session);
+        cargarListado(model, session);
         return "ventas";
     }
 
@@ -106,7 +133,7 @@ public class VentasController {
         model.addAttribute("modalAbrir", venta.getIdVenta() == null ? "nuevo" : "editar");
         model.addAttribute("ventaSinProductos", gestionVentaService.esVentaSinProductos(venta.getIdVenta()));
         model.addAttribute("error", error);
-        cargarListado(model, null, session);
+        cargarListado(model, session);
         return "ventas";
     }
 

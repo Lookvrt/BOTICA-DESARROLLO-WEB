@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     inicializarDetalleCompra();
 
-    // Listener para el botón de ordenamiento A-Z / Z-A
+    // Listener para el botón de orden por fecha (más recientes / más antiguas)
     const btnToggleOrden = document.getElementById("btnToggleOrden");
     if (btnToggleOrden) {
         btnToggleOrden.addEventListener("click", function () {

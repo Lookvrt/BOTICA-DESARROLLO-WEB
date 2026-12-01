@@ -1,5 +1,8 @@
 package com.example.boticadesarrolloweb.service;
 
+import com.example.boticadesarrolloweb.util.Paginacion;
+import com.example.boticadesarrolloweb.util.Busqueda;
+import org.springframework.data.domain.Page;
 import com.example.boticadesarrolloweb.entity.ClienteEntity;
 import com.example.boticadesarrolloweb.model.Cliente;
 import com.example.boticadesarrolloweb.repository.ClienteRepository;
@@ -19,8 +22,9 @@ public class ClienteService {
     private final VentaRepository ventaRepository;
 
     @Transactional(readOnly = true)
-    public List<ClienteEntity> listar(String query, String orden) {
-        return clienteRepository.buscar(query != null ? query.trim() : null, orden);
+    public Page<ClienteEntity> listar(String query, String orden, Integer pagina) {
+        String patron = Busqueda.patron(query);
+        return Paginacion.consultar(pagina, pageable -> clienteRepository.buscarPaginado(patron, orden, pageable));
     }
 
     @Transactional(readOnly = true)

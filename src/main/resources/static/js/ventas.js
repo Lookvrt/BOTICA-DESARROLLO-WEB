@@ -2,6 +2,19 @@
 // Módulo Ventas: listado, modal de nueva/editar venta y anulación
 // ─────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', function () {
+    // Orden por fecha: alterna entre más recientes (desc) y más antiguas (asc) y vuelve a buscar con los filtros actuales
+    const btnToggleOrden = document.getElementById('btnToggleOrden');
+    if (btnToggleOrden) {
+        btnToggleOrden.addEventListener('click', function () {
+            const ordenInput = document.getElementById('ordenInput');
+            const form = document.getElementById('formBuscarVentas');
+            if (ordenInput && form) {
+                ordenInput.value = ordenInput.value === 'asc' ? 'desc' : 'asc';
+                form.submit();
+            }
+        });
+    }
+
     const modalVenta = document.getElementById('modalVenta');
     const modalAnular = document.getElementById('modalAnularVenta');
 

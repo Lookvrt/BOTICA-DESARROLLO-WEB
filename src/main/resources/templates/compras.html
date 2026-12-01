@@ -38,40 +38,48 @@
         <div class="card border-0 p-4 shadow-sm bg-white rounded-3">
 
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <span class="fw-semibold text-secondary" th:text="${(compras != null ? #lists.size(compras) : 0) + ' compras registradas'}">0 compras registradas</span>
-                <span th:if="${(query != null && !query.isEmpty()) || (orden != null && orden == 'desc')}" class="badge bg-light text-dark border">
+                <span class="fw-semibold text-secondary" th:text="${pagina.totalElements + ' compras registradas'}">0 compras registradas</span>
+                <span th:if="${(query != null && !query.isEmpty()) || desde != null || hasta != null || orden == 'asc'}" class="badge bg-light text-dark border">
                     <span th:if="${query != null && !query.isEmpty()}" th:text="'Proveedor: ' + ${query}"></span>
-                    <span th:if="${orden != null}" class="ms-1 fw-bold" th:text="'(' + (${orden == 'desc' ? 'Z-A' : 'A-Z'}) + ')'"></span>
+                    <span th:if="${desde != null || hasta != null}" class="ms-1"
+                          th:text="'Fechas: ' + (${desde != null} ? ${#temporals.format(desde, 'dd/MM/yyyy')} : '…') + ' – ' + (${hasta != null} ? ${#temporals.format(hasta, 'dd/MM/yyyy')} : '…')"></span>
+                    <span th:if="${orden == 'asc'}" class="ms-1 fw-bold">(Más antiguas)</span>
                     <a th:href="@{/compras}" class="ms-1 text-danger text-decoration-none" title="Limpiar filtro">✕</a>
                 </span>
             </div>
 
-            <!-- Barra de Búsqueda por Proveedor y Ordenamiento A-Z / Z-A -->
-            <form th:action="@{/compras}" method="get" id="formBuscarCompras" class="row g-2 mb-3 pb-3 border-bottom align-items-center">
-                <div class="col-12 col-md-5 col-lg-4">
+            <!-- Búsqueda por proveedor, rango de fechas y orden por fecha -->
+            <form th:action="@{/compras}" method="get" id="formBuscarCompras" class="row g-2 mb-3 pb-3 border-bottom align-items-end">
+                <div class="col-12 col-md-4 col-lg-3">
+                    <label class="form-label small text-muted mb-1">Buscar</label>
                     <div class="input-group">
-                        <span class="input-group-text bg-white text-muted border-end-0">
-                            <i class="bi bi-search"></i>
-                        </span>
+                        <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-search"></i></span>
                         <input type="text" name="q" class="form-control border-start-0 ps-0 shadow-none text-truncate"
-                               placeholder="Buscar por proveedor..."
-                               th:value="${query}">
+                               placeholder="Buscar por proveedor..." th:value="${query}">
                     </div>
                 </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small text-muted mb-1">Desde</label>
+                    <input type="date" name="desde" class="form-control shadow-none" th:value="${desde}" th:max="${hasta}">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small text-muted mb-1">Hasta</label>
+                    <input type="date" name="hasta" class="form-control shadow-none" th:value="${hasta}" th:min="${desde}">
+                </div>
 
-                <input type="hidden" name="orden" id="ordenInput" th:value="${orden != null ? orden : 'asc'}">
+                <input type="hidden" name="orden" id="ordenInput" th:value="${orden != null ? orden : 'desc'}">
 
                 <div class="col-auto">
                     <button type="button" id="btnToggleOrden" class="btn btn-outline-secondary d-flex align-items-center gap-2 px-3 fw-medium">
-                        <i class="bi" th:classappend="${orden == 'desc' ? 'bi-sort-alpha-up-alt' : 'bi-sort-alpha-down'}"></i>
-                        <span th:text="${orden == 'desc' ? 'Ordenar: Z - A' : 'Ordenar: A - Z'}">Ordenar: A - Z</span>
+                        <i class="bi" th:classappend="${orden == 'asc' ? 'bi-sort-up' : 'bi-sort-down'}"></i>
+                        <span th:text="${orden == 'asc' ? 'Más antiguas' : 'Más recientes'}">Más recientes</span>
                     </button>
                 </div>
-
-                <div class="col-auto" th:if="${(query != null && !query.isEmpty()) || (orden != null && orden == 'desc')}">
-                    <a th:href="@{/compras}" class="btn btn-outline-danger px-3 fw-medium">
-                        Limpiar
-                    </a>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-outline-secondary px-3 fw-medium">Buscar</button>
+                </div>
+                <div class="col-auto" th:if="${(query != null && !query.isEmpty()) || desde != null || hasta != null || orden == 'asc'}">
+                    <a th:href="@{/compras}" class="btn btn-outline-danger px-3 fw-medium">Limpiar</a>
                 </div>
             </form>
 
@@ -119,6 +127,9 @@
                     </tbody>
                 </table>
             </div>
+
+            <!-- Paginación (conserva los filtros actuales) -->
+            <div th:replace="~{fragment/paginacion :: paginacion(${pagina}, ${paginaBase})}"></div>
 
         </div>
     </main>
