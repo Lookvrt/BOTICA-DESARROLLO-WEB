@@ -19,15 +19,10 @@ public class ProveedorService {
         this.proveedorRepository = proveedorRepository;
     }
 
+    /** Todos los proveedores activos de la A a la Z (para el selector de Compras). */
     @Transactional(readOnly = true)
     public List<ProveedorEntity> listarProveedores() {
-        return listarProveedores(null, "asc");
-    }
-
-    @Transactional(readOnly = true)
-    public List<ProveedorEntity> listarProveedores(String query, String orden) {
-        String queryLimpia = (query != null) ? query.trim() : null;
-        return proveedorRepository.buscarYOrdenarPorRazonSocial(queryLimpia, orden);
+        return proveedorRepository.buscarYOrdenarPorRazonSocial(null, "asc");
     }
 
     @Transactional

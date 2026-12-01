@@ -9,7 +9,6 @@ import com.example.boticadesarrolloweb.exception.NegocioException;
 import com.example.boticadesarrolloweb.util.Paginacion;
 import org.springframework.data.domain.Page;
 import org.springframework.transaction.annotation.Transactional;
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -22,21 +21,6 @@ public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
-
-    /** Retorna todos los usuarios activos o filtrados por nombre y ordenados */
-    public List<UsuarioEntity> listar(String query, String orden) {
-        String queryLimpia = (query != null) ? query.trim() : null;
-        return usuarioRepository.buscarYOrdenarPorNombre(queryLimpia, orden);
-    }
-
-    public List<UsuarioEntity> listar(String query) {
-        return listar(query, "asc");
-    }
-
-    /** Retorna todos los usuarios activos */
-    public List<UsuarioEntity> listarTodos() {
-        return usuarioRepository.buscarYOrdenarPorNombre(null, "asc");
-    }
 
     /** Busca usuario por ID */
     public Optional<UsuarioEntity> buscarPorId(Integer id) {

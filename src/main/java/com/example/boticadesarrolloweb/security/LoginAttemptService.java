@@ -157,19 +157,6 @@ public class LoginAttemptService {
         }
     }
 
-    /**
-     * Desbloquea manualmente a un usuario (por parte del administrador).
-     */
-    @Transactional
-    public void desbloquearUsuario(Integer idUsuario) {
-        usuarioRepository.findById(idUsuario).ifPresent(usuario -> {
-            usuario.setIntentosFallidos(0);
-            usuario.setBloqueadoHasta(null);
-            usuarioRepository.save(usuario);
-            log.info("Usuario '{}' desbloqueado manualmente por el administrador.", usuario.getUsuario());
-        });
-    }
-
     public boolean isIpBloqueada(String ip) {
         if (ip == null || isLocalhost(ip)) return false;
         IpRecord record = ipAttempts.get(normalizarIp(ip));
@@ -181,12 +168,6 @@ public class LoginAttemptService {
             return false;
         }
         return true;
-    }
-
-    public void desbloquearIp(String ip) {
-        if (ip != null) {
-            ipAttempts.remove(normalizarIp(ip));
-        }
     }
 
     private boolean isLocalhost(String ip) {

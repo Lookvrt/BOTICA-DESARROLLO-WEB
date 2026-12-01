@@ -22,15 +22,4 @@ public class CategoriaService {
         return categoriaRepository.findById(id);
     }
 
-    public Optional<CategoriaEntity> buscarPorNombre(String nombre) {
-        return categoriaRepository.findByNombreIgnoreCase(nombre);
-    }
-
-    public boolean existeNombre(String nombre) {
-        return categoriaRepository.existsByNombreIgnoreCase(nombre);
-    }
-
-    public CategoriaEntity guardar(CategoriaEntity categoria) {
-        return categoriaRepository.save(categoria);
-    }
 }

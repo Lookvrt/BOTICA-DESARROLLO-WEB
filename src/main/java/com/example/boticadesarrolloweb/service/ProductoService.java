@@ -127,14 +127,6 @@ public class ProductoService {
         return productoRepository.findById(id);
     }
 
-    public Optional<ProductoEntity> buscarPorCodigo(String codigo) {
-        return productoRepository.findByCodigo(codigo.trim().toUpperCase());
-    }
-
-    public boolean existeCodigo(String codigo) {
-        return productoRepository.contarPorCodigo(codigo.trim().toUpperCase(), 0) > 0;
-    }
-
     /** Lanza NegocioException si otro producto, activo o dado de baja, ya usa el código. */
     @Transactional(readOnly = true)
     public void validarCodigoDisponible(String codigo, Integer idExcluir) {

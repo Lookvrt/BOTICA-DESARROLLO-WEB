@@ -62,12 +62,6 @@ public class VentaService {
         }
     }
 
-    // --- Método de compatibilidad previo ---
-    @Transactional(readOnly = true)
-    public Map<String, Object> obtenerReporteVentasSemanales() {
-        return obtenerVentasSemanalesGrafico();
-    }
-
     // --- Gráfico 1: Ventas de Hoy por Hora (08:00 a 22:00) ---
     @Transactional(readOnly = true)
     public Map<String, Object> obtenerVentasHoyGrafico() {

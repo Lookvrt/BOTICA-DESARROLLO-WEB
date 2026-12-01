@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,17 +22,6 @@ public interface    UsuarioRepository extends JpaRepository<UsuarioEntity, Integ
     boolean existsByUsuario(String usuario);
 
     boolean existsByEmail(String email);
-
-    @Query("SELECT u FROM UsuarioEntity u WHERE u.estado = 1 AND " +
-            "(:query IS NULL OR :query = '' OR " +
-            "LOWER(REPLACE(u.nombres, ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%')) OR " +
-            "LOWER(REPLACE(u.apellidos, ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%')) OR " +
-            "LOWER(REPLACE(CONCAT(u.nombres, ' ', u.apellidos), ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%'))) " +
-            "ORDER BY " +
-            "CASE WHEN :orden = 'desc' THEN u.nombres END DESC, " +
-            "CASE WHEN :orden = 'asc' OR :orden IS NULL OR :orden = '' THEN u.nombres END ASC")
-    List<UsuarioEntity> buscarYOrdenarPorNombre(@Param("query") String query,
-                                                @Param("orden") String orden);
 
     // ── OTP: cada cambio de estado es un UPDATE atómico en la BD ──
 
@@ -64,7 +52,7 @@ public interface    UsuarioRepository extends JpaRepository<UsuarioEntity, Integ
             "WHERE u.idUsuario = :id")
     void limpiarOtp(@Param("id") Integer id);
 
-    /** Misma búsqueda y orden que {@link #buscarYOrdenarPorNombre}, paginada (el id desempata). */
+    /** Búsqueda por nombre con orden A-Z/Z-A, paginada (el id desempata para que las páginas no se repitan). */
     @Query(value = "SELECT u FROM UsuarioEntity u WHERE u.estado = 1 AND " +
             "(:query IS NULL OR :query = '' OR " +
             "LOWER(REPLACE(u.nombres, ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%')) OR " +

@@ -9,13 +9,8 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 public interface ProductoRepository extends JpaRepository<ProductoEntity, Integer> {
-
-    Optional<ProductoEntity> findByCodigo(String codigo);
-
-    boolean existsByCodigo(String codigo);
 
     @Query("SELECT p FROM ProductoEntity p LEFT JOIN FETCH p.categoria WHERE p.estado = 1 AND " +
             "(:idCategoria IS NULL OR :idCategoria = 0 OR p.categoria.idCategoria = :idCategoria) AND " +
@@ -39,9 +34,6 @@ public interface ProductoRepository extends JpaRepository<ProductoEntity, Intege
             "EXISTS (SELECT 1 FROM LoteEntity l WHERE l.producto = p AND l.stockActual > 0 AND l.fechaVencimiento >= :hoy) " +
             "ORDER BY p.nombre ASC")
     List<ProductoEntity> buscarVendibles(@Param("q") String q, @Param("hoy") LocalDate hoy, Pageable pageable);
-
-    @Query("SELECT p FROM ProductoEntity p LEFT JOIN FETCH p.categoria WHERE p.estado = 1 ORDER BY p.idProducto DESC")
-    List<ProductoEntity> findAllConCategoria();
 
     /** Mayor número entre los códigos MED### (SQL nativo: incluye productos dados de baja, cuyo código sigue ocupado). */
     @Query(value = "SELECT COALESCE(MAX(CAST(SUBSTRING(codigo, 4) AS UNSIGNED)), 0) FROM productos " +

@@ -119,14 +119,6 @@ public class CompraService {
                         new CompraException("Compra no encontrada"));
     }
 
-    public List<ProveedorEntity> listarProveedores() {
-        return proveedorRepository.buscarYOrdenarPorRazonSocial(null, "asc");
-    }
-
-    public List<UsuarioEntity> listarUsuarios() {
-        return usuarioRepository.buscarYOrdenarPorNombre(null, "asc");
-    }
-
     @Transactional(readOnly = true)
     public List<ProductoCompra> buscarProductos(String q) {
         if (q == null || q.isBlank()) {

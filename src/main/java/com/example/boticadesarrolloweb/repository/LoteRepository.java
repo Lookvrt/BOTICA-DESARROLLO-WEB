@@ -25,25 +25,12 @@ public interface LoteRepository extends JpaRepository<LoteEntity, Integer> {
             "GROUP BY l.producto.idProducto")
     List<Object[]> sumStockVendiblePorProductos(@Param("ids") Collection<Integer> ids, @Param("hoy") LocalDate hoy);
 
-    @Query("SELECT l.producto.idProducto, SUM(l.stockActual) FROM LoteEntity l " +
-            "WHERE l.producto.idProducto IN :ids GROUP BY l.producto.idProducto")
-    List<Object[]> sumStockPorProductos(@Param("ids") Collection<Integer> ids);
-
     /** Stock vendible (con stock y no vencido) por producto, en una sola consulta. Sin lotes = sin entrada en el mapa. */
     default Map<Integer, Integer> stockVendiblePorProducto(Collection<Integer> ids, LocalDate hoy) {
         if (ids.isEmpty()) {
             return Map.of();
         }
         return sumStockVendiblePorProductos(ids, hoy).stream().collect(Collectors.toMap(
-                fila -> ((Number) fila[0]).intValue(), fila -> ((Number) fila[1]).intValue()));
-    }
-
-    /** Stock total por producto, en una sola consulta. Sin lotes = sin entrada en el mapa. */
-    default Map<Integer, Integer> stockTotalPorProducto(Collection<Integer> ids) {
-        if (ids.isEmpty()) {
-            return Map.of();
-        }
-        return sumStockPorProductos(ids).stream().collect(Collectors.toMap(
                 fila -> ((Number) fila[0]).intValue(), fila -> ((Number) fila[1]).intValue()));
     }
 
