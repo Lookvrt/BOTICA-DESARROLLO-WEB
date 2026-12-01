@@ -15,11 +15,13 @@
                 <h3 class="fw-bold mb-1">Stock Mínimo</h3>
                 <p class="text-muted small mb-0">Productos cuyo stock vendible está por debajo del mínimo configurado y requieren reposición.</p>
             </div>
-            <button type="button" id="btn-orden-todos" th:disabled="${#lists.isEmpty(items)}"
-                    class="btn btn-primary d-flex align-items-center gap-2 px-3 py-2 fw-semibold shadow-sm rounded-3">
+            <a id="btn-orden-todos" th:href="@{/compras(todasAlertas=true,alertaQ=${query})}"
+               th:classappend="${totalAlertas == 0} ? 'disabled'" th:attr="aria-disabled=${totalAlertas == 0}"
+               title="Genera la compra con todas las alertas que coinciden con la búsqueda"
+               class="btn btn-primary d-flex align-items-center gap-2 px-3 py-2 fw-semibold shadow-sm rounded-3">
                 <i class="bi bi-bag-plus-fill fs-5"></i>
                 <span>Comprar todo</span>
-            </button>
+            </a>
         </div>
 
         <!-- Tarjeta Principal -->
@@ -33,21 +35,27 @@
             <!-- Barra de búsqueda y bloque unificado de exportación -->
             <div class="row g-2 mb-3 pb-3 border-bottom align-items-center">
                 <div class="col-12 col-md-5 col-lg-4">
-                    <div class="input-group">
-                        <span class="input-group-text bg-white text-muted border-end-0" id="search-alert">
-                            <i class="bi bi-search"></i>
-                        </span>
-                        <input type="text" class="form-control border-start-0 ps-0 shadow-none text-truncate" id="buscar-alerta"
-                               placeholder="Buscar por código, nombre o P. activo..." aria-label="Buscar producto" aria-describedby="search-alert">
-                    </div>
+                    <form th:action="@{/alertas}" method="get" id="formBuscarAlertas" class="d-flex gap-2">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white text-muted border-end-0" id="search-alert">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input type="text" name="q" class="form-control border-start-0 ps-0 shadow-none text-truncate" id="buscar-alerta"
+                                   placeholder="Buscar por código, nombre o P. activo..." aria-label="Buscar producto"
+                                   aria-describedby="search-alert" th:value="${query}">
+                        </div>
+
+                        <a th:if="${query != null && !query.isEmpty()}" th:href="@{/alertas}"
+                           class="btn btn-outline-danger px-3 fw-medium">Limpiar</a>
+                    </form>
                 </div>
 
                 <div class="col-12 col-md-7 col-lg-8 d-flex justify-content-md-end">
-                    <div class="d-flex flex-wrap align-items-center gap-2 bg-light border rounded-3 px-2 py-1">
-                        <span id="badgeResumenExport" class="badge bg-white text-secondary border fw-normal">
+                    <div class="d-flex flex-wrap align-items-center gap-2 border rounded-3 px-2 py-1">
+                        <span id="badgeResumenExport" class="badge bg-light text-secondary border fw-normal">
                             Todas · 6 cols
                         </span>
-                        <button type="button" id="btn-personalizar-export" th:disabled="${#lists.isEmpty(items)}"
+                        <button type="button" id="btn-personalizar-export" th:disabled="${!hayAlertas}"
                                 class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 fw-medium"
                                 style="--bs-btn-bg: #fff;"
                                 data-bs-toggle="modal" data-bs-target="#modalConfigExport">
@@ -57,14 +65,14 @@
 
                         <div class="vr mx-1"></div>
 
-                        <button type="button" id="btn-exportar-pdf" th:disabled="${#lists.isEmpty(items)}"
+                        <button type="button" id="btn-exportar-pdf" th:disabled="${!hayAlertas}"
                                 class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1 px-2 fw-medium"
                                 style="--bs-btn-bg: #fff;">
                             <i class="bi bi-file-earmark-pdf"></i>
                             <span>PDF</span>
                         </button>
 
-                        <button type="button" id="btn-exportar-excel" th:disabled="${#lists.isEmpty(items)}"
+                        <button type="button" id="btn-exportar-excel" th:disabled="${!hayAlertas}"
                                 class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1 px-2 fw-medium"
                                 style="--bs-btn-bg: #fff;">
                             <i class="bi bi-file-earmark-excel"></i>
@@ -89,8 +97,7 @@
                     </tr>
                     </thead>
                     <tbody id="tabla-alertas">
-                    <tr class="border-bottom fila-alerta" th:each="item : ${items}"
-                        th:attr="data-id=${item.producto.idProducto},data-busqueda=${#strings.toLowerCase(item.producto.codigo + ' ' + item.producto.nombre + ' ' + (item.producto.principioActivo ?: ''))}">
+                    <tr class="border-bottom" th:each="item : ${items}">
                         <td class="py-3">
                             <span class="badge bg-light text-dark border" th:text="${item.producto.codigo}">MED002</span>
                         </td>
@@ -114,18 +121,21 @@
                             </a>
                         </td>
                     </tr>
-                    <tr th:if="${#lists.isEmpty(items)}">
+                    <tr th:if="${#lists.isEmpty(items) && (query == null || query.isEmpty())}">
                         <td colspan="7" class="text-center py-5 text-muted">
                             <i class="bi bi-check-circle text-success fs-1 d-block mb-2 opacity-75"></i>
                             Todos los productos están por encima de su stock mínimo.
                         </td>
                     </tr>
-                    <tr id="sin-resultados" class="d-none">
+                    <tr th:if="${#lists.isEmpty(items) && query != null && !query.isEmpty()}">
                         <td colspan="7" class="text-center py-5 text-muted">Ningún producto coincide con la búsqueda.</td>
                     </tr>
                     </tbody>
                 </table>
             </div>
+
+            <!-- Paginación (conserva la búsqueda) -->
+            <div th:replace="~{fragment/paginacion :: paginacion(${pagina}, ${paginaBase})}"></div>
 
         </div>
     </main>
@@ -209,28 +219,6 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
-<script>
-    // Filtro en vivo de la tabla de alertas por código, nombre o principio activo
-    document.getElementById('buscar-alerta').addEventListener('input', function () {
-        const texto = this.value.trim().toLowerCase();
-        let visibles = 0;
-        document.querySelectorAll('.fila-alerta').forEach(fila => {
-            const coincide = fila.dataset.busqueda.includes(texto);
-            fila.classList.toggle('d-none', !coincide);
-            if (coincide) visibles++;
-        });
-        const total = document.querySelectorAll('.fila-alerta').length;
-        document.getElementById('sin-resultados').classList.toggle('d-none', total === 0 || visibles > 0);
-        document.getElementById('btn-orden-todos').disabled = visibles === 0;
-    });
-
-    // "Comprar todo": lleva a Compras con los productos visibles en la tabla
-    document.getElementById('btn-orden-todos').addEventListener('click', function () {
-        const ids = [...document.querySelectorAll('.fila-alerta:not(.d-none)')].map(f => f.dataset.id);
-        if (ids.length > 0) {
-            window.location.href = '/compras?alerta=' + ids.join(',');
-        }
-    });
-</script>
+<script th:src="@{/js/alertas.js}"></script>
 </body>
 </html>

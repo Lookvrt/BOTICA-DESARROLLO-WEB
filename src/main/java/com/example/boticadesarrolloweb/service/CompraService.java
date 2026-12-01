@@ -65,6 +65,12 @@ public class CompraService {
                                  BigDecimal precioCompra, Integer stockVendible, Integer stockMinimo) {
     }
 
+    /** Ids de todas las alertas de stock mínimo (opcionalmente filtradas por la búsqueda de Alertas): «Comprar todo». */
+    @Transactional(readOnly = true)
+    public List<Integer> idsAlertas(String busqueda) {
+        return alertaService.listarIds(busqueda, null);
+    }
+
     /** Compras registradas, paginadas: por proveedor (sin espacios ni mayúsculas) y rango de fechas inclusivo. */
     @Transactional(readOnly = true)
     public Page<CompraEntity> listarCompras(String query, LocalDate desde, LocalDate hasta, String orden, Integer pagina) {

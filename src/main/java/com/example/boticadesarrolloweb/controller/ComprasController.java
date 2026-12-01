@@ -89,9 +89,14 @@ public class ComprasController {
             @RequestParam(name = "hasta", required = false) String hasta,
             @RequestParam(name = "orden", required = false, defaultValue = "desc") String orden,
             @RequestParam(name = "pagina", required = false) Integer pagina,
-            @RequestParam(name = "alerta", required = false) List<Integer> idsAlerta,
+            @RequestParam(name = "alerta", required = false) List<Integer> idsAlertaParam,
+            @RequestParam(name = "todasAlertas", required = false) Boolean todasAlertas,
+            @RequestParam(name = "alertaQ", required = false) String alertaQ,
             HttpSession session,
             Model model) {
+
+        // «Comprar todo» desde Alertas: todas las alertas que coinciden con la búsqueda de esa pantalla (no solo la página)
+        List<Integer> idsAlerta = Boolean.TRUE.equals(todasAlertas) ? compraService.idsAlertas(alertaQ) : idsAlertaParam;
 
         if (!model.containsAttribute("compra")) {
             Compra compra = new Compra();

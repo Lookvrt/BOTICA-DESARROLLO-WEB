@@ -1,23 +1,24 @@
 package com.example.boticadesarrolloweb.service;
 
+import org.springframework.data.domain.PageImpl;
+import java.util.Locale;
+import java.time.LocalDate;
+import com.example.boticadesarrolloweb.util.FechaBotica;
+import com.example.boticadesarrolloweb.util.Paginacion;
+import org.springframework.data.domain.Page;
 import com.example.boticadesarrolloweb.entity.LoteEntity;
 import com.example.boticadesarrolloweb.entity.ProductoEntity;
 import com.example.boticadesarrolloweb.exception.NegocioException;
 import com.example.boticadesarrolloweb.model.InventarioItemDto;
 import com.example.boticadesarrolloweb.repository.LoteRepository;
 import com.example.boticadesarrolloweb.repository.ProductoRepository;
-import com.example.boticadesarrolloweb.util.FechaBotica;
-import com.example.boticadesarrolloweb.util.Paginacion;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -79,13 +80,23 @@ public class ProductoService {
         Page<ProductoEntity> productos = Paginacion.consultar(pagina,
                 pageable -> productoRepository.buscarInventario(queryLimpio, idCategoria, estado, hoy, pageable));
 
-        Map<Integer, List<LoteEntity>> lotesPorProducto = productos.isEmpty() ? Map.of()
-                : loteRepository.findByProductoIdProductoInOrderByFechaVencimientoAsc(
-                        productos.getContent().stream().map(ProductoEntity::getIdProducto).toList())
+        return new PageImpl<>(construirItems(productos.getContent()), productos.getPageable(), productos.getTotalElements());
+    }
+
+    /** Arma los items de inventario cargando los lotes de TODOS los productos dados con una sola consulta. */
+    @Transactional(readOnly = true)
+    public List<InventarioItemDto> construirItems(List<ProductoEntity> productos) {
+        if (productos.isEmpty()) {
+            return List.of();
+        }
+        Map<Integer, List<LoteEntity>> lotesPorProducto = loteRepository
+                .findByProductoIdProductoInOrderByFechaVencimientoAsc(
+                        productos.stream().map(ProductoEntity::getIdProducto).toList())
                 .stream()
                 .collect(Collectors.groupingBy(l -> l.getProducto().getIdProducto()));
-
-        return productos.map(p -> InventarioItemDto.from(p, lotesPorProducto.getOrDefault(p.getIdProducto(), List.of())));
+        return productos.stream()
+                .map(p -> InventarioItemDto.from(p, lotesPorProducto.getOrDefault(p.getIdProducto(), List.of())))
+                .toList();
     }
 
     /** Tarjetas de resumen con consultas COUNT, sin cargar productos ni lotes. */

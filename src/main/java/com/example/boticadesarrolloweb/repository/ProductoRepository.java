@@ -75,6 +75,47 @@ public interface ProductoRepository extends JpaRepository<ProductoEntity, Intege
                                           @Param("hoy") LocalDate hoy,
                                           Pageable pageable);
 
+    // ── Alertas de stock mínimo: vendible < mínimo (criterio estricto, igual que antes), en BD ──
+
+    /**
+     * Filtro de alertas: activos con stock vendible por debajo del mínimo. {@code :nivel}: nulo = todas,
+     * «AGOTADOS» = vendible 0, «CRITICOS» = vendible mayor que 0. {@code :patron} (de {@code Busqueda.patron})
+     * busca por código, nombre o principio activo ignorando espacios y mayúsculas.
+     */
+    String FILTRO_ALERTAS = "p.estado = 1 AND " + STOCK_VENDIBLE + " < p.stockMinimo AND " +
+            "(:nivel IS NULL OR (:nivel = 'AGOTADOS' AND " + STOCK_VENDIBLE + " = 0) OR " +
+            "(:nivel = 'CRITICOS' AND " + STOCK_VENDIBLE + " > 0)) AND " +
+            "(:patron IS NULL OR " +
+            "LOWER(REPLACE(p.codigo, ' ', '')) LIKE :patron ESCAPE '!' OR " +
+            "LOWER(REPLACE(p.nombre, ' ', '')) LIKE :patron ESCAPE '!' OR " +
+            "LOWER(REPLACE(COALESCE(p.principioActivo, ''), ' ', '')) LIKE :patron ESCAPE '!')";
+
+    /** Mayor faltante (mínimo − vendible) primero; el id más reciente desempata para que las páginas no se repitan. */
+    String ORDEN_ALERTAS = " ORDER BY (p.stockMinimo - " + STOCK_VENDIBLE + ") DESC, p.idProducto DESC";
+
+    @Query(value = "SELECT p FROM ProductoEntity p LEFT JOIN FETCH p.categoria WHERE " + FILTRO_ALERTAS + ORDEN_ALERTAS,
+            countQuery = "SELECT COUNT(p) FROM ProductoEntity p WHERE " + FILTRO_ALERTAS)
+    Page<ProductoEntity> buscarAlertas(@Param("patron") String patron,
+                                       @Param("nivel") String nivel,
+                                       @Param("hoy") LocalDate hoy,
+                                       Pageable pageable);
+
+    @Query("SELECT p FROM ProductoEntity p LEFT JOIN FETCH p.categoria WHERE " + FILTRO_ALERTAS + ORDEN_ALERTAS)
+    List<ProductoEntity> listarAlertas(@Param("patron") String patron,
+                                       @Param("nivel") String nivel,
+                                       @Param("hoy") LocalDate hoy);
+
+    @Query("SELECT p.idProducto FROM ProductoEntity p WHERE " + FILTRO_ALERTAS + ORDEN_ALERTAS)
+    List<Integer> idsAlertas(@Param("patron") String patron,
+                             @Param("nivel") String nivel,
+                             @Param("hoy") LocalDate hoy);
+
+    @Query("SELECT COUNT(p) FROM ProductoEntity p WHERE " + FILTRO_ALERTAS)
+    long contarAlertas(@Param("patron") String patron,
+                       @Param("nivel") String nivel,
+                       @Param("hoy") LocalDate hoy);
+
+    /** Productos activos en un estado de stock (con {@code null}, todos los activos). Alimenta las tarjetas de resumen. */
     @Query("SELECT COUNT(p) FROM ProductoEntity p WHERE p.estado = 1 AND " + FILTRO_ESTADO_STOCK)
     long contarPorEstadoStock(@Param("estadoStock") String estadoStock, @Param("hoy") LocalDate hoy);
 
