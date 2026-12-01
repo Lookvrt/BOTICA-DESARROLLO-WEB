@@ -76,7 +76,9 @@
                     </button>
                 </div>
                 <div class="col-auto">
-                    <button type="submit" class="btn btn-outline-secondary px-3 fw-medium">Buscar</button>
+                    <button type="submit" class="btn btn-outline-secondary d-flex align-items-center gap-2 px-3 fw-medium">
+                        <i class="bi bi-funnel"></i> Filtrar
+                    </button>
                 </div>
                 <div class="col-auto" th:if="${(query != null && !query.isEmpty()) || desde != null || hasta != null || orden == 'asc'}">
                     <a th:href="@{/compras}" class="btn btn-outline-danger px-3 fw-medium">Limpiar</a>

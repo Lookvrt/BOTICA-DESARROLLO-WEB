@@ -246,8 +246,11 @@
             <div class="col-12 col-lg-6">
                 <div class="card border-0 p-3 shadow-sm bg-white h-100 rounded-3">
                     <div class="d-flex align-items-center mb-3">
-                        <div class="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-3 me-2" style="width: 38px; height: 38px;">
-                            <i class="bi bi-calendar-month fs-5"></i>
+                        <div class="position-relative d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-3 me-2" style="width: 38px; height: 38px;">
+                            <i class="bi bi-calendar fs-4"></i>
+                            <span class="position-absolute fw-bold text-uppercase"
+                                  style="font-size: 0.6rem; top: 40%;"
+                                  th:text="${#strings.replace(#dates.format(#dates.createNow(), 'MMM'), '.', '')}">NOV</span>
                         </div>
                         <div>
                             <h6 class="fw-bold mb-0 text-dark">Ventas del Mes (Últimos 30 días)</h6>
