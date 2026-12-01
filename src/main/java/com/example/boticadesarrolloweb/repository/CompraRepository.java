@@ -10,7 +10,6 @@ import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 
 public interface CompraRepository extends JpaRepository<CompraEntity, Integer> {
 

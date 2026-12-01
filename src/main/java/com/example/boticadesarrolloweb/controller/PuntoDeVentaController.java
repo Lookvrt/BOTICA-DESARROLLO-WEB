@@ -10,7 +10,6 @@ import com.example.boticadesarrolloweb.service.PuntoVentaService;
 import com.example.boticadesarrolloweb.exception.VentaException;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,7 +17,6 @@ import org.springframework.web.bind.annotation.*;
 import com.example.boticadesarrolloweb.service.ProductoService;
 
 import java.util.List;
-import java.util.Map;
 
 @Controller
 @RequiredArgsConstructor

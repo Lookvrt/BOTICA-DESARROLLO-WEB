@@ -14,6 +14,7 @@ import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVPrinter;
 import org.apache.poi.ss.usermodel.Cell;
@@ -43,6 +44,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ReporteExportService {
@@ -241,7 +243,7 @@ public class ReporteExportService {
 
             document.close();
         } catch (DocumentException e) {
-            e.printStackTrace();
+            log.error("No se pudo generar el PDF del reporte de ventas", e);
         }
 
         return new ByteArrayInputStream(out.toByteArray());

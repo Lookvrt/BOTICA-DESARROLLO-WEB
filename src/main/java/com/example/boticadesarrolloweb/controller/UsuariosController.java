@@ -15,8 +15,6 @@ import org.springframework.data.domain.Page;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import java.util.List;
-
 /**
  * Controlador para la gestión (CRUD) de usuarios del sistema.
  * Permite listar, buscar, registrar, editar y desactivar usuarios con roles.

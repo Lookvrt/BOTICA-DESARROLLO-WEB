@@ -14,7 +14,7 @@ import java.time.ZoneId;
  * ({@code @PrePersist}, {@code isCuentaBloqueada}) y fábricas estáticas ({@code InventarioItemDto.from})
  * que no reciben dependencias por inyección.
  *
- * <p>No usar {@code FechaBotica.hoy()} ni {@code LocalDateTime.now()} sin argumentos en el código de la
+ * <p>No usar {@code LocalDate.now()} ni {@code LocalDateTime.now()} sin argumentos en el código de la
  * aplicación: {@code FechaBoticaTest} lo verifica. Los instantes absolutos ({@code Instant.now()},
  * {@code System.currentTimeMillis()}) no dependen de la zona y pueden seguir usándose.
  */
