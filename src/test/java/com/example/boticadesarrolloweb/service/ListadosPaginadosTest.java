@@ -1,8 +1,13 @@
 package com.example.boticadesarrolloweb.service;
 
+import com.example.boticadesarrolloweb.entity.CompraEntity;
 import com.example.boticadesarrolloweb.entity.ProveedorEntity;
 import com.example.boticadesarrolloweb.entity.UsuarioEntity;
+import com.example.boticadesarrolloweb.enums.EstadoCompra;
+import com.example.boticadesarrolloweb.repository.CompraRepository;
+import com.example.boticadesarrolloweb.repository.ProveedorRepository;
 import com.example.boticadesarrolloweb.support.DatosPrueba;
+import com.example.boticadesarrolloweb.util.FechaBotica;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,6 +26,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class ListadosPaginadosTest {
 
     @Autowired ProveedorService proveedorService;
+    @Autowired ProveedorRepository proveedorRepository;
+    @Autowired CompraRepository compraRepository;
     @Autowired UsuarioService usuarioService;
     @Autowired DatosPrueba datos;
 
@@ -63,6 +70,54 @@ class ListadosPaginadosTest {
         Page<ProveedorEntity> p = proveedorService.paginar(null, "asc", 50);
         assertEquals(1, p.getNumber());
         assertEquals(2, p.getNumberOfElements());
+    }
+
+    @Test
+    void proveedoresIncluyeInactivosYBuscaPorRucSinEspaciosNiComodines() {
+        String sufijo = DatosPrueba.sufijo();
+        ProveedorEntity activo = proveedorRepository.save(ProveedorEntity.builder()
+                .razonSocial("Drogueria Activa " + sufijo)
+                .ruc(DatosPrueba.rucValido())
+                .estado(1)
+                .build());
+        ProveedorEntity inactivo = proveedorRepository.save(ProveedorEntity.builder()
+                .razonSocial("Drogueria Inactiva 100% " + sufijo)
+                .ruc(DatosPrueba.rucValido())
+                .estado(0)
+                .build());
+
+        Page<ProveedorEntity> todos = proveedorService.paginar(sufijo, "asc", 1);
+        assertEquals(2, todos.getTotalElements(), "El listado de gestión debe mostrar activos e inactivos");
+        assertTrue(proveedorService.listarProveedores().stream()
+                .noneMatch(p -> p.getIdProveedor().equals(inactivo.getIdProveedor())),
+                "El selector de Compras solo debe devolver proveedores activos");
+
+        String ruc = inactivo.getRuc();
+        String rucConEspacios = ruc.substring(0, 3) + " " + ruc.substring(3);
+        assertEquals(inactivo.getIdProveedor(),
+                proveedorService.paginar(rucConEspacios, "asc", 1).getContent().get(0).getIdProveedor());
+        assertEquals(1, proveedorService.paginar("100% " + sufijo, "asc", 1).getTotalElements());
+        assertNotNull(activo.getIdProveedor());
+    }
+
+    @Test
+    void eliminarProveedorBorraFisicamenteSiNoTieneComprasYDesactivaSiTieneCompras() {
+        ProveedorEntity sinCompras = datos.proveedor();
+        assertTrue(proveedorService.eliminarProveedor(sinCompras.getIdProveedor()));
+        assertTrue(proveedorRepository.findById(sinCompras.getIdProveedor()).isEmpty(),
+                "Sin compras asociadas debe eliminarse físicamente");
+
+        ProveedorEntity conCompras = datos.proveedor();
+        compraRepository.save(CompraEntity.builder()
+                .proveedor(conCompras)
+                .usuario(datos.administrador())
+                .fechaCompra(FechaBotica.ahora())
+                .estado(EstadoCompra.REGISTRADA)
+                .build());
+
+        assertFalse(proveedorService.eliminarProveedor(conCompras.getIdProveedor()));
+        ProveedorEntity actualizado = proveedorRepository.findById(conCompras.getIdProveedor()).orElseThrow();
+        assertEquals(0, actualizado.getEstado(), "Con compras asociadas debe quedar inactivo (estado = 0)");
     }
 
     @Test

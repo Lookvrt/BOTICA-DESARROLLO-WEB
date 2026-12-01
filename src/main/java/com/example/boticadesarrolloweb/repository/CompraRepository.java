@@ -13,6 +13,8 @@ import java.time.LocalDateTime;
 
 public interface CompraRepository extends JpaRepository<CompraEntity, Integer> {
 
+    boolean existsByProveedorIdProveedor(Integer idProveedor);
+
     @Query("SELECT COALESCE(SUM(c.total), 0) FROM CompraEntity c WHERE c.estado = :estado AND c.fechaCompra >= :inicio AND c.fechaCompra <= :fin")
     BigDecimal sumarTotalPorRangoFechas(@Param("estado") EstadoCompra estado,
                                         @Param("inicio") LocalDateTime inicio,

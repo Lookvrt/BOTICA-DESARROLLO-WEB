@@ -34,7 +34,9 @@ public class ProveedoresController {
             @RequestParam(name = "orden", required = false, defaultValue = "asc") String orden,
             @RequestParam(name = "pagina", required = false) Integer pagina,
             Model model) {
-        model.addAttribute("proveedor", new Proveedor());
+        if (!model.containsAttribute("proveedor")) {
+            model.addAttribute("proveedor", new Proveedor());
+        }
         cargarListado(model, query, orden, pagina);
         return "proveedores";
     }
@@ -78,6 +80,7 @@ public class ProveedoresController {
                 .telefono(entidad.getTelefono())
                 .correo(entidad.getCorreo())
                 .direccion(entidad.getDireccion())
+                .estado(entidad.getEstado())
                 .build();
 
         model.addAttribute("proveedor", proveedor);
@@ -89,8 +92,10 @@ public class ProveedoresController {
 
     @PostMapping("/proveedores/eliminar/{id}")
     public String eliminar(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
-        proveedorService.eliminarProveedor(id);
-        redirectAttributes.addFlashAttribute("mensaje", "Proveedor eliminado correctamente.");
+        boolean eliminado = proveedorService.eliminarProveedor(id);
+        redirectAttributes.addFlashAttribute("mensaje", eliminado
+                ? "Proveedor eliminado correctamente."
+                : "El proveedor tiene compras registradas, así que se desactivó en lugar de eliminarse.");
         return "redirect:/proveedores";
     }
 

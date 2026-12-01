@@ -2,7 +2,6 @@ package com.example.boticadesarrolloweb.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.SQLDelete;
 
 @Getter
 @Setter
@@ -11,7 +10,6 @@ import org.hibernate.annotations.SQLDelete;
 @Builder
 @Entity
 @Table(name = "proveedores")
-@SQLDelete(sql = "UPDATE proveedores SET estado = 0 WHERE id_proveedor = ?")
 public class ProveedorEntity {
 
     @Id
@@ -34,6 +32,7 @@ public class ProveedorEntity {
     @Column(name = "correo", length = 100)
     private String correo;
 
+    /** 1 = activo, 0 = inactivo (no aparece al registrar compras). */
     @Column(name = "estado", nullable = false)
     @Builder.Default
     private Integer estado = 1;

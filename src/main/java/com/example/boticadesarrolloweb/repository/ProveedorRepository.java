@@ -20,18 +20,17 @@ public interface ProveedorRepository extends JpaRepository<ProveedorEntity, Inte
     List<ProveedorEntity> buscarYOrdenarPorRazonSocial(@Param("query") String query,
                                                        @Param("orden") String orden);
 
-    /** Misma búsqueda y orden que {@link #buscarYOrdenarPorRazonSocial}, paginada (el id desempata para que las páginas no se repitan). */
-    @Query(value = "SELECT p FROM ProveedorEntity p WHERE p.estado = 1 AND " +
-            "(:query IS NULL OR :query = '' OR " +
-            "LOWER(REPLACE(p.razonSocial, ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%'))) " +
-            "ORDER BY " +
+    /** Razón social o RUC contra el patrón de {@code Busqueda.patron} (sin espacios, sin distinguir mayúsculas). */
+    String FILTRO_BUSQUEDA = "(:patron IS NULL OR " +
+            "LOWER(REPLACE(p.razonSocial, ' ', '')) LIKE :patron ESCAPE '!' OR p.ruc LIKE :patron ESCAPE '!')";
+
+    /** Listado paginado de proveedores activos e inactivos (el id desempata para que las páginas no se repitan). */
+    @Query(value = "SELECT p FROM ProveedorEntity p WHERE " + FILTRO_BUSQUEDA + " ORDER BY " +
             "CASE WHEN :orden = 'desc' THEN p.razonSocial END DESC, " +
             "CASE WHEN :orden = 'asc' OR :orden IS NULL OR :orden = '' THEN p.razonSocial END ASC, " +
             "p.idProveedor ASC",
-            countQuery = "SELECT COUNT(p) FROM ProveedorEntity p WHERE p.estado = 1 AND " +
-                    "(:query IS NULL OR :query = '' OR " +
-                    "LOWER(REPLACE(p.razonSocial, ' ', '')) LIKE LOWER(CONCAT('%', REPLACE(:query, ' ', ''), '%')))")
-    Page<ProveedorEntity> buscarPaginado(@Param("query") String query,
+            countQuery = "SELECT COUNT(p) FROM ProveedorEntity p WHERE " + FILTRO_BUSQUEDA)
+    Page<ProveedorEntity> buscarPaginado(@Param("patron") String patron,
                                          @Param("orden") String orden,
                                          Pageable pageable);
 

@@ -1,22 +1,26 @@
 package com.example.boticadesarrolloweb.service;
 
 import com.example.boticadesarrolloweb.entity.ProveedorEntity;
-import com.example.boticadesarrolloweb.model.Proveedor;
-import com.example.boticadesarrolloweb.repository.ProveedorRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import com.example.boticadesarrolloweb.exception.NegocioException;
+import com.example.boticadesarrolloweb.model.Proveedor;
+import com.example.boticadesarrolloweb.repository.CompraRepository;
+import com.example.boticadesarrolloweb.repository.ProveedorRepository;
+import com.example.boticadesarrolloweb.util.Busqueda;
 import com.example.boticadesarrolloweb.util.Paginacion;
 import org.springframework.data.domain.Page;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
 public class ProveedorService {
     private final ProveedorRepository proveedorRepository;
+    private final CompraRepository compraRepository;
 
-    public ProveedorService(ProveedorRepository proveedorRepository) {
+    public ProveedorService(ProveedorRepository proveedorRepository, CompraRepository compraRepository) {
         this.proveedorRepository = proveedorRepository;
+        this.compraRepository = compraRepository;
     }
 
     /** Todos los proveedores activos de la A a la Z (para el selector de Compras). */
@@ -41,32 +45,33 @@ public class ProveedorService {
             }
         }
 
-        ProveedorEntity entidad;
-
-        if (proveedor.getIdProveedor() != null) {
-            entidad = proveedorRepository.findById(proveedor.getIdProveedor())
-                    .orElseThrow(() -> new NegocioException("Proveedor no encontrado."));
-        } else {
-            entidad = new ProveedorEntity();
-            entidad.setEstado(1);
-        }
+        ProveedorEntity entidad = proveedor.getIdProveedor() != null
+                ? buscarPorId(proveedor.getIdProveedor())
+                : new ProveedorEntity();
 
         entidad.setRazonSocial(proveedor.getRazonSocial().trim());
         entidad.setRuc(rucLimpio);
         entidad.setDireccion(vacioANulo(proveedor.getDireccion()));
         entidad.setTelefono(vacioANulo(proveedor.getTelefono()));
         entidad.setCorreo(vacioANulo(proveedor.getCorreo()));
+        entidad.setEstado(proveedor.getEstado() == null ? 1 : proveedor.getEstado());
 
         return proveedorRepository.save(entidad);
     }
 
+    /**
+     * Elimina el proveedor. Si ya tiene compras registradas no se puede borrar (las compras lo referencian):
+     * en ese caso se desactiva. Devuelve true si se eliminó y false si se desactivó.
+     */
     @Transactional
-    public void eliminarProveedor(Integer id) {
-        if (!proveedorRepository.existsById(id)) {
-            throw new NegocioException("Proveedor no encontrado.");
+    public boolean eliminarProveedor(Integer id) {
+        ProveedorEntity proveedor = buscarPorId(id);
+        if (compraRepository.existsByProveedorIdProveedor(id)) {
+            proveedor.setEstado(0);
+            return false;
         }
-
-        proveedorRepository.deleteById(id);
+        proveedorRepository.delete(proveedor);
+        return true;
     }
 
     @Transactional(readOnly = true)
@@ -77,8 +82,8 @@ public class ProveedorService {
 
     @Transactional(readOnly = true)
     public Page<ProveedorEntity> paginar(String query, String orden, Integer pagina) {
-        String queryLimpia = (query != null) ? query.trim() : null;
-        return Paginacion.consultar(pagina, pageable -> proveedorRepository.buscarPaginado(queryLimpia, orden, pageable));
+        String patron = Busqueda.patron(query);
+        return Paginacion.consultar(pagina, pageable -> proveedorRepository.buscarPaginado(patron, orden, pageable));
     }
 
     private String vacioANulo(String valor) {
