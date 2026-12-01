@@ -123,29 +123,67 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    // Marcar / desmarcar todas las columnas
+    const COLUMNAS_DEFECTO = ['id', 'fecha', 'comprobante', 'metodoPago', 'total', 'estado'];
+    const ESENCIALES = ['fecha', 'comprobante', 'total'];
     const btnToggleCols = document.getElementById('btnToggleCols');
+    const btnAplicar = document.getElementById('btnAplicarExportConfig');
+    const modalEl = document.getElementById('modalConfigExport');
+
+    let estadoAplicado = {
+        inicio: '',
+        fin: '',
+        preset: 'todo',
+        estado: 'REGISTRADA',
+        cols: COLUMNAS_DEFECTO.slice()
+    };
+
+    function sincronizarControlesModal() {
+        const marcadas = Array.from(colChecks).filter(c => c.checked).length;
+        if (btnToggleCols) {
+            btnToggleCols.textContent = marcadas === colChecks.length ? 'Solo esenciales' : 'Marcar todas';
+        }
+        if (btnAplicar) {
+            btnAplicar.disabled = marcadas === 0;
+        }
+    }
+
+    function pintarModal(config) {
+        inputInicio.value = config.inicio;
+        inputFin.value = config.fin;
+        selectEstado.value = config.estado;
+        colChecks.forEach(c => { c.checked = config.cols.includes(c.value); });
+        document.querySelectorAll('#presetsFechaExport button').forEach(b => {
+            b.classList.toggle('active', b.dataset.preset === config.preset);
+        });
+        sincronizarControlesModal();
+    }
+
+    [inputInicio, inputFin].forEach(inp => {
+        inp.addEventListener('input', () => {
+            document.querySelectorAll('#presetsFechaExport button').forEach(b => b.classList.remove('active'));
+        });
+    });
+
+    colChecks.forEach(c => c.addEventListener('change', sincronizarControlesModal));
+
+    // Alternar entre «Solo esenciales» (Fecha y Hora, Comprobante, Total) y «Marcar todas»
     if (btnToggleCols) {
         btnToggleCols.addEventListener('click', () => {
             const todasMarcadas = Array.from(colChecks).every(c => c.checked);
-            colChecks.forEach(c => c.checked = !todasMarcadas);
-            if (todasMarcadas && colChecks.length > 0) colChecks[0].checked = true; // Mínimo 1
-            btnToggleCols.textContent = todasMarcadas ? 'Marcar todas' : 'Dejar solo ID';
+            colChecks.forEach(c => {
+                c.checked = todasMarcadas ? ESENCIALES.includes(c.value) : true;
+            });
+            sincronizarControlesModal();
         });
     }
 
     function actualizarEnlacesExportacion() {
         const params = new URLSearchParams();
-        if (inputInicio.value) params.set('inicio', inputInicio.value);
-        if (inputFin.value) params.set('fin', inputFin.value);
-        params.set('estado', selectEstado.value);
+        if (estadoAplicado.inicio) params.set('inicio', estadoAplicado.inicio);
+        if (estadoAplicado.fin) params.set('fin', estadoAplicado.fin);
+        params.set('estado', estadoAplicado.estado);
 
-        const seleccionadas = Array.from(colChecks).filter(c => c.checked).map(c => c.value);
-        if (seleccionadas.length === 0) {
-            colChecks[0].checked = true;
-            seleccionadas.push(colChecks[0].value);
-        }
-        seleccionadas.forEach(col => params.append('cols', col));
+        estadoAplicado.cols.forEach(col => params.append('cols', col));
 
         const query = '?' + params.toString();
         linkExcel.href = '/reporte/exportar/excel' + query;
@@ -153,32 +191,48 @@ document.addEventListener("DOMContentLoaded", function () {
         linkCSV.href = '/reporte/exportar/csv' + query;
 
         // Actualizar etiqueta visual
-        const textoEstado = selectEstado.value === 'REGISTRADA' ? 'Registradas'
-            : (selectEstado.value === 'ANULADA' ? 'Anuladas' : 'Todas');
-        const textoFecha = (inputInicio.value || inputFin.value)
-            ? `${inputInicio.value || '...'} a ${inputFin.value || '...'}`
+        const textoEstado = estadoAplicado.estado === 'REGISTRADA' ? 'Registradas'
+            : (estadoAplicado.estado === 'ANULADA' ? 'Anuladas' : 'Todas');
+        const textoFecha = (estadoAplicado.inicio || estadoAplicado.fin)
+            ? `${estadoAplicado.inicio || '...'} a ${estadoAplicado.fin || '...'}`
             : 'Todo el historial';
-        badgeResumen.textContent = `${textoEstado} · ${textoFecha} · ${seleccionadas.length} cols`;
+        badgeResumen.textContent = `${textoEstado} · ${textoFecha} · ${estadoAplicado.cols.length} cols`;
     }
 
-    document.getElementById('btnAplicarExportConfig')?.addEventListener('click', () => {
+    btnAplicar?.addEventListener('click', () => {
+        const seleccionadas = Array.from(colChecks).filter(c => c.checked).map(c => c.value);
+        if (seleccionadas.length === 0) return;
+
+        const btnPresetActivo = document.querySelector('#presetsFechaExport button.active');
+        estadoAplicado = {
+            inicio: inputInicio.value,
+            fin: inputFin.value,
+            preset: btnPresetActivo ? btnPresetActivo.dataset.preset : null,
+            estado: selectEstado.value,
+            cols: seleccionadas
+        };
         actualizarEnlacesExportacion();
-        const modalEl = document.getElementById('modalConfigExport');
         bootstrap.Modal.getInstance(modalEl)?.hide();
     });
 
     document.getElementById('btnResetExportConfig')?.addEventListener('click', () => {
-        inputInicio.value = '';
-        inputFin.value = '';
-        selectEstado.value = 'REGISTRADA';
-        const defaults = ['id', 'fecha', 'comprobante', 'metodoPago', 'total', 'estado'];
-        colChecks.forEach(c => c.checked = defaults.includes(c.value));
-        document.querySelectorAll('#presetsFechaExport button').forEach(b => {
-            b.classList.toggle('active', b.dataset.preset === 'todo');
-        });
+        estadoAplicado = {
+            inicio: '',
+            fin: '',
+            preset: 'todo',
+            estado: 'REGISTRADA',
+            cols: COLUMNAS_DEFECTO.slice()
+        };
+        pintarModal(estadoAplicado);
         actualizarEnlacesExportacion();
     });
 
-    // Inicializar URLs con los valores por defecto al cargar
+    // Cerrar sin aplicar descarta cambios pendientes en el modal
+    modalEl?.addEventListener('hidden.bs.modal', () => {
+        pintarModal(estadoAplicado);
+    });
+
+    // Inicializar modal y URLs con los valores por defecto al cargar
+    pintarModal(estadoAplicado);
     actualizarEnlacesExportacion();
 })();

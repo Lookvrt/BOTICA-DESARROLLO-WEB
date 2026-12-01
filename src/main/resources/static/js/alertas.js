@@ -6,6 +6,7 @@
     const CLAVE_ALMACEN = 'alertas.exportacion';
     const ETIQUETAS_NIVEL = {TODAS: 'Todas', AGOTADOS: 'Agotados', CRITICOS: 'Stock bajo'};
     const COLUMNAS = ['codigo', 'nombre', 'principioActivo', 'stock', 'minimo', 'faltante'];
+    const ESENCIALES = ['codigo', 'nombre', 'faltante'];
 
     const selNivel = document.getElementById('exportNivelAlerta');
     const checks = Array.from(document.querySelectorAll('.export-col-check'));
@@ -52,11 +53,11 @@
             (aplicada.cols.length === 1 ? ' col' : ' cols');
     }
 
-    // «Dejar solo Código» cuando están todas marcadas; «Seleccionar todas» en cualquier otro caso.
+    // «Solo esenciales» (Código, Producto y Faltante) cuando están todas marcadas; «Marcar todas» en otro caso.
     // Aplicar se bloquea sin columnas: la exportación necesita al menos una.
     function actualizarControles() {
         const marcadas = colsMarcadas();
-        btnToggle.textContent = marcadas.length === COLUMNAS.length ? 'Dejar solo Código' : 'Seleccionar todas';
+        btnToggle.textContent = marcadas.length === COLUMNAS.length ? 'Solo esenciales' : 'Marcar todas';
         btnAplicar.disabled = marcadas.length === 0;
     }
 
@@ -71,7 +72,7 @@
 
     btnToggle.addEventListener('click', function () {
         const todas = colsMarcadas().length === COLUMNAS.length;
-        checks.forEach(c => { c.checked = todas ? c.value === 'codigo' : true; });
+        checks.forEach(c => { c.checked = todas ? ESENCIALES.includes(c.value) : true; });
         actualizarControles();
     });
 
