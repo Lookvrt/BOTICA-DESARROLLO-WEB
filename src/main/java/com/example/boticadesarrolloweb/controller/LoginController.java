@@ -103,6 +103,8 @@ public class LoginController {
                         "Acceso bloqueado temporalmente por 24 horas debido a múltiples intentos fallidos desde este dispositivo.";
                 case "disabled" ->
                         "Su cuenta se encuentra inactiva. Contacte al administrador.";
+                case "session_expired" ->
+                        "Tu sesión se cerró porque se inició sesión con esta cuenta desde otro dispositivo o navegador.";
                 case "bad_credentials", "true" -> {
                     // Intentos 1 y 2 (restantes = 4 o 3): solo mostrar "Usuario o contraseña incorrectos."
                     // Intentos 3 y 4 (restantes = 2 o 1): advertir los intentos restantes antes del bloqueo

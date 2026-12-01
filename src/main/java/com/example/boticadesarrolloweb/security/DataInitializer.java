@@ -63,10 +63,10 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         private UsuarioEntity inicializarAdmin() {
-                return usuarioRepository.findByUsuario("admin").orElseGet(() -> {
+                return usuarioRepository.findByUsuario("jadmin").orElseGet(() -> {
                         UsuarioEntity admin = UsuarioEntity.builder()
-                                .usuario("admin")
-                                .clave(passwordEncoder.encode("admin123"))
+                                .usuario("jadmin")
+                                .clave(passwordEncoder.encode("jadmin12345"))
                                 .nombres("jwen")
                                 .apellidos("Administrador")
                                 .email("jwen.admin@botica.com")
