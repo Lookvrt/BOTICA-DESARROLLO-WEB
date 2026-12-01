@@ -16,7 +16,9 @@ public class Proveedor {
     @Size(max = 150, message = "La razón social no debe superar los 150 caracteres")
     private String razonSocial;
 
-    @RucValido(message = "El RUC ingresado no es válido según SUNAT")
+    @NotBlank(message = "El RUC es obligatorio")
+    @Pattern(regexp = "\\d{11}", message = "El RUC debe tener exactamente 11 dígitos")
+    @RucValido
     private String ruc;
 
     @Size(max = 200, message = "La dirección no debe superar los 200 caracteres")
@@ -28,7 +30,4 @@ public class Proveedor {
     @Email(message = "Debe ingresar un formato de correo válido")
     @Size(max = 100, message = "El correo no debe superar los 100 caracteres")
     private String correo;
-
-    @Builder.Default
-    private Integer estado = 1;
 }

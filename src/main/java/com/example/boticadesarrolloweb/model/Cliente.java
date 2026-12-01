@@ -30,7 +30,4 @@ public class Cliente {
     @Email(message = "Debe ingresar un formato de correo válido")
     @Size(max = 100, message = "El correo no debe superar los 100 caracteres")
     private String correo;
-
-    @Builder.Default
-    private Integer estado = 1;
 }

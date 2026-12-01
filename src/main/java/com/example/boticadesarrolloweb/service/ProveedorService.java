@@ -58,10 +58,9 @@ public class ProveedorService {
 
         entidad.setRazonSocial(proveedor.getRazonSocial().trim());
         entidad.setRuc(rucLimpio);
-        entidad.setDireccion(proveedor.getDireccion());
-        entidad.setTelefono(proveedor.getTelefono());
-        entidad.setCorreo(proveedor.getCorreo());
-        entidad.setEstado(proveedor.getEstado() == null ? 1 : proveedor.getEstado());
+        entidad.setDireccion(vacioANulo(proveedor.getDireccion()));
+        entidad.setTelefono(vacioANulo(proveedor.getTelefono()));
+        entidad.setCorreo(vacioANulo(proveedor.getCorreo()));
 
         return proveedorRepository.save(entidad);
     }
@@ -85,5 +84,9 @@ public class ProveedorService {
     public Page<ProveedorEntity> paginar(String query, String orden, Integer pagina) {
         String queryLimpia = (query != null) ? query.trim() : null;
         return Paginacion.consultar(pagina, pageable -> proveedorRepository.buscarPaginado(queryLimpia, orden, pageable));
+    }
+
+    private String vacioANulo(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.trim();
     }
 }

@@ -36,8 +36,6 @@ public class ProveedoresController {
             Model model) {
         model.addAttribute("proveedor", new Proveedor());
         cargarListado(model, query, orden, pagina);
-        model.addAttribute("query", query);
-        model.addAttribute("orden", orden);
         return "proveedores";
     }
 
@@ -49,10 +47,7 @@ public class ProveedoresController {
             RedirectAttributes redirectAttributes) {
 
         if (resultado.hasErrors()) {
-            model.addAttribute("proveedores", proveedorService.listarProveedores(null, "asc"));
-            model.addAttribute("modalAbrir", proveedor.getIdProveedor() == null ? "nuevo" : "editar");
-            cargarListado(model, null, "asc", 1);
-            return "proveedores";
+            return volverAlFormulario(proveedor, model, "Revisa los datos ingresados en el formulario.");
         }
 
         try {
@@ -63,10 +58,7 @@ public class ProveedoresController {
                             : "Proveedor actualizado correctamente.");
         } catch (NegocioException e) {
             resultado.rejectValue("ruc", "duplicate.proveedor.ruc", e.getMessage());
-            model.addAttribute("proveedores", proveedorService.listarProveedores(null, "asc"));
-            model.addAttribute("modalAbrir", proveedor.getIdProveedor() == null ? "nuevo" : "editar");
-            model.addAttribute("error", e.getMessage());
-            return "proveedores";
+            return volverAlFormulario(proveedor, model, e.getMessage());
         }
 
         return "redirect:/proveedores";
@@ -86,12 +78,11 @@ public class ProveedoresController {
                 .telefono(entidad.getTelefono())
                 .correo(entidad.getCorreo())
                 .direccion(entidad.getDireccion())
-                .estado(entidad.getEstado())
                 .build();
 
         model.addAttribute("proveedor", proveedor);
         model.addAttribute("modalAbrir", "editar");
-        model.addAttribute("proveedores", proveedorService.listarProveedores(null, "asc"));
+        cargarListado(model, null, "asc", 1);
 
         return "proveedores";
     }
@@ -112,5 +103,14 @@ public class ProveedoresController {
         model.addAttribute("proveedores", resultado.getContent());
         model.addAttribute("pagina", resultado);
         model.addAttribute("paginaBase", Paginacion.base("/proveedores", filtros));
+        model.addAttribute("query", query);
+        model.addAttribute("orden", orden);
+    }
+
+    private String volverAlFormulario(Proveedor proveedor, Model model, String error) {
+        model.addAttribute("modalAbrir", proveedor.getIdProveedor() == null ? "nuevo" : "editar");
+        model.addAttribute("error", error);
+        cargarListado(model, null, "asc", 1);
+        return "proveedores";
     }
 }

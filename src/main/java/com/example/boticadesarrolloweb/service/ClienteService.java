@@ -42,7 +42,6 @@ public class ClienteService {
                 .direccion(c.getDireccion())
                 .telefono(c.getTelefono())
                 .correo(c.getCorreo())
-                .estado(c.getEstado())
                 .build();
     }
 
@@ -60,13 +59,18 @@ public class ClienteService {
                     throw new ClienteException("Ya existe un cliente con el RUC " + ruc + ": " + otro.getRazonSocial() + ".");
                 });
 
-        ClienteEntity entidad = cliente.getIdCliente() != null ? buscarPorId(cliente.getIdCliente()) : new ClienteEntity();
+        ClienteEntity entidad;
+        if (cliente.getIdCliente() != null) {
+            entidad = buscarPorId(cliente.getIdCliente());
+        } else {
+            entidad = new ClienteEntity();
+            entidad.setEstado(1);
+        }
         entidad.setRuc(ruc);
         entidad.setRazonSocial(cliente.getRazonSocial().trim());
         entidad.setDireccion(vacioANulo(cliente.getDireccion()));
         entidad.setTelefono(vacioANulo(cliente.getTelefono()));
         entidad.setCorreo(vacioANulo(cliente.getCorreo()));
-        entidad.setEstado(cliente.getEstado() == null ? 1 : cliente.getEstado());
         return clienteRepository.save(entidad);
     }
 

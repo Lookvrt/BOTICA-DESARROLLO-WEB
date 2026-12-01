@@ -15,8 +15,7 @@
                 <h3 class="fw-bold mb-1">Gestión de Proveedores</h3>
                 <p class="text-muted small mb-0">Administra el catálogo de proveedores, RUC, datos de contacto y estado comercial de la botica.</p>
             </div>
-            <button class="btn btn-primary d-flex align-items-center gap-2 px-3 py-2 fw-semibold shadow-sm rounded-3"
-                    data-bs-toggle="modal" data-bs-target="#modalNuevoProveedor">
+            <button type="button" id="btn-nuevo-proveedor" class="btn btn-primary d-flex align-items-center gap-2 px-3 py-2 fw-semibold shadow-sm rounded-3">
                 <i class="bi bi-truck fs-5"></i>
                 <span>Nuevo Proveedor</span>
             </button>
@@ -29,7 +28,7 @@
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
 
-        <div th:if="${mensajeError != null or error != null}" class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 mb-3 shadow-sm rounded-3" role="alert">
+        <div th:if="${(mensajeError != null or error != null) and modalAbrir == null}" class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 mb-3 shadow-sm rounded-3" role="alert">
             <i class="bi bi-exclamation-triangle-fill fs-5"></i>
             <span th:text="${mensajeError ?: error}">Ocurrió un error.</span>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
@@ -112,17 +111,10 @@
                             <span th:if="${p.estado == 0}" class="badge bg-secondary bg-opacity-25 text-secondary px-3 py-2 rounded-pill fw-medium">Inactivo</span>
                         </td>
                         <td class="text-end pe-3">
-                            <button type="button" class="btn btn-outline-primary btn-sm me-1 rounded-2 btn-editar-proveedor"
-                                    th:data-id="${p.idProveedor}"
-                                    th:data-razonsocial="${p.razonSocial}"
-                                    th:data-ruc="${p.ruc}"
-                                    th:data-correo="${p.correo}"
-                                    th:data-telefono="${p.telefono}"
-                                    th:data-direccion="${p.direccion}"
-                                    th:data-estado="${p.estado}"
-                                    title="Editar proveedor">
+                            <a th:href="@{/proveedores/editar/{id}(id=${p.idProveedor})}"
+                               class="btn btn-outline-primary btn-sm me-1 rounded-2" title="Editar proveedor">
                                 <i class="bi bi-pencil-square"></i>
-                            </button>
+                            </a>
                             <button type="button" class="btn btn-outline-danger btn-sm rounded-2 btn-eliminar-proveedor"
                                     th:data-id="${p.idProveedor}"
                                     th:data-nombre="${p.razonSocial}"
@@ -140,124 +132,72 @@
     </main>
 </div>
 
-<!-- MODAL: NUEVO PROVEEDOR -->
-<div class="modal fade" id="modalNuevoProveedor" tabindex="-1" aria-labelledby="modalNuevoProveedorLabel" aria-hidden="true" th:data-abrir="${modalAbrir == 'nuevo'}">
+<!-- MODAL: NUEVO / EDITAR PROVEEDOR (mismo formulario; si trae idProveedor es edición) -->
+<div class="modal fade" id="modalProveedor" tabindex="-1" aria-labelledby="modalProveedorLabel" aria-hidden="true"
+     th:data-abrir="${modalAbrir != null}" th:data-edicion="${proveedor.idProveedor != null}">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content border-0 shadow">
-            <form th:action="@{/proveedores/guardar}" method="post" th:object="${proveedor}">
+            <form th:action="@{/proveedores/guardar}" method="post" th:object="${proveedor}" id="form-proveedor" novalidate>
                 <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <input type="hidden" th:field="*{idProveedor}"/>
 
                 <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title fw-bold" id="modalNuevoProveedorLabel">
-                        <i class="bi bi-truck me-2"></i>Registrar Nuevo Proveedor
+                    <h5 class="modal-title fw-bold" id="modalProveedorLabel">
+                        <th:block th:if="*{idProveedor == null}"><i class="bi bi-truck me-2"></i>Registrar Nuevo Proveedor</th:block>
+                        <th:block th:if="*{idProveedor != null}"><i class="bi bi-pencil-square me-2"></i><span
+                                th:text="'Editar Proveedor PRV-' + ${#numbers.formatInteger(proveedor.idProveedor, 3)}">Editar Proveedor</span></th:block>
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
                 <div class="modal-body p-4">
+                    <div th:if="${modalAbrir != null and error != null}" class="alert alert-danger py-2 small" th:text="${error}"></div>
+
                     <div class="row g-3">
-                        <div class="col-12">
-                            <label for="razonSocial" class="form-label fw-semibold">Razón Social <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="razonSocial" th:field="*{razonSocial}" placeholder="Ej: Farmacéutica del Perú S.A.C." maxlength="150" required>
-                            <div class="text-danger small mt-1" th:if="${#fields.hasErrors('razonSocial')}" th:errors="*{razonSocial}"></div>
-                        </div>
-
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label for="ruc" class="form-label fw-semibold">RUC <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="ruc" th:field="*{ruc}" placeholder="11 dígitos numéricos" minlength="11" maxlength="11" pattern="[0-9]{11}" required>
-                            <div class="text-danger small mt-1" th:if="${#fields.hasErrors('ruc')}" th:errors="*{ruc}"></div>
+                            <input type="text" th:field="*{ruc}" id="ruc" class="form-control" maxlength="11" inputmode="numeric"
+                                   placeholder="20XXXXXXXXX" required th:classappend="${#fields.hasErrors('ruc')} ? 'is-invalid'">
+                            <div class="invalid-feedback" id="ruc-error"
+                                 th:text="${#fields.hasErrors('ruc')} ? ${#fields.errors('ruc')[0]} : 'RUC inválido'">RUC inválido</div>
+                            <div class="form-text">11 dígitos validados con el dígito verificador de SUNAT.</div>
                         </div>
 
-                        <div class="col-md-6">
-                            <label for="correo" class="form-label fw-semibold">Correo Electrónico</label>
-                            <input type="email" class="form-control" id="correo" th:field="*{correo}" placeholder="contacto@proveedor.com" maxlength="100">
-                            <div class="text-danger small mt-1" th:if="${#fields.hasErrors('correo')}" th:errors="*{correo}"></div>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label for="telefono" class="form-label fw-semibold">Teléfono</label>
-                            <input type="tel" class="form-control" id="telefono" th:field="*{telefono}" placeholder="Ej: 987654321" maxlength="20">
-                        </div>
-
-                        <div class="col-md-6">
-                            <label for="estado" class="form-label fw-semibold">Estado <span class="text-danger">*</span></label>
-                            <select class="form-select" id="estado" th:field="*{estado}" required>
-                                <option value="1">Activo</option>
-                                <option value="0">Inactivo</option>
-                            </select>
+                        <div class="col-md-8">
+                            <label for="razonSocial" class="form-label fw-semibold">Razón Social <span class="text-danger">*</span></label>
+                            <input type="text" th:field="*{razonSocial}" id="razonSocial" class="form-control" maxlength="150"
+                                   placeholder="Ej: Farmacéutica del Perú S.A.C." required th:classappend="${#fields.hasErrors('razonSocial')} ? 'is-invalid'">
+                            <div class="invalid-feedback"
+                                 th:text="${#fields.hasErrors('razonSocial')} ? ${#fields.errors('razonSocial')[0]} : 'La razón social es obligatoria'">La razón social es obligatoria</div>
                         </div>
 
                         <div class="col-12">
                             <label for="direccion" class="form-label fw-semibold">Dirección Fiscal</label>
-                            <input type="text" class="form-control" id="direccion" th:field="*{direccion}" placeholder="Ej: Av. Las Flores 123, Lima" maxlength="200">
+                            <input type="text" th:field="*{direccion}" id="direccion" class="form-control" maxlength="200"
+                                   placeholder="Ej: Av. Las Flores 123, Lima" th:classappend="${#fields.hasErrors('direccion')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{direccion}"></div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="telefono" class="form-label fw-semibold">Teléfono</label>
+                            <input type="text" th:field="*{telefono}" id="telefono" class="form-control" maxlength="20"
+                                   placeholder="Ej: 987654321" th:classappend="${#fields.hasErrors('telefono')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{telefono}"></div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="correo" class="form-label fw-semibold">Correo Electrónico</label>
+                            <input type="email" th:field="*{correo}" id="correo" class="form-control" maxlength="100"
+                                   placeholder="contacto@proveedor.com" th:classappend="${#fields.hasErrors('correo')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{correo}"></div>
                         </div>
                     </div>
                 </div>
 
                 <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-secondary px-3" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary px-4 fw-semibold">Guardar Proveedor</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- MODAL: EDITAR PROVEEDOR -->
-<div class="modal fade" id="modalEditarProveedor" tabindex="-1" aria-labelledby="modalEditarProveedorLabel" aria-hidden="true" th:data-abrir="${modalAbrir == 'editar'}">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow">
-            <form th:action="@{/proveedores/guardar}" method="post">
-                <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-                <input type="hidden" name="idProveedor" id="edit-idProveedor">
-
-                <div class="modal-header bg-dark text-white">
-                    <h5 class="modal-title fw-bold" id="modalEditarProveedorLabel">
-                        <i class="bi bi-pencil-square me-2"></i>Editar Proveedor
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-
-                <div class="modal-body p-4">
-                    <div class="row g-3">
-                        <div class="col-12">
-                            <label class="form-label fw-semibold">Razón Social <span class="text-danger">*</span></label>
-                            <input type="text" name="razonSocial" id="edit-razonSocial" class="form-control" maxlength="150" required>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">RUC <span class="text-danger">*</span></label>
-                            <input type="text" name="ruc" id="edit-ruc" class="form-control" minlength="11" maxlength="11" pattern="[0-9]{11}" required>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">Correo Electrónico</label>
-                            <input type="email" name="correo" id="edit-correo" class="form-control" maxlength="100">
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">Teléfono</label>
-                            <input type="tel" name="telefono" id="edit-telefono" class="form-control" maxlength="20">
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">Estado <span class="text-danger">*</span></label>
-                            <select name="estado" id="edit-estado" class="form-select" required>
-                                <option value="1">Activo</option>
-                                <option value="0">Inactivo</option>
-                            </select>
-                        </div>
-
-                        <div class="col-12">
-                            <label class="form-label fw-semibold">Dirección Fiscal</label>
-                            <input type="text" name="direccion" id="edit-direccion" class="form-control" maxlength="200">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary px-3" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-dark px-4 fw-semibold">Actualizar Proveedor</button>
+                    <button type="submit" class="btn btn-primary px-4 fw-semibold"
+                            th:text="*{idProveedor == null} ? 'Guardar Proveedor' : 'Actualizar Proveedor'">Guardar Proveedor</button>
                 </div>
             </form>
         </div>

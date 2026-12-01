@@ -170,26 +170,18 @@
                             <div class="invalid-feedback" th:errors="*{direccion}"></div>
                         </div>
 
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label for="telefono" class="form-label fw-semibold">Teléfono</label>
                             <input type="text" th:field="*{telefono}" id="telefono" class="form-control" maxlength="20"
                                    th:classappend="${#fields.hasErrors('telefono')} ? 'is-invalid'">
                             <div class="invalid-feedback" th:errors="*{telefono}"></div>
                         </div>
 
-                        <div class="col-md-5">
+                        <div class="col-md-6">
                             <label for="correo" class="form-label fw-semibold">Correo</label>
                             <input type="email" th:field="*{correo}" id="correo" class="form-control" maxlength="100"
                                    placeholder="facturacion@empresa.com" th:classappend="${#fields.hasErrors('correo')} ? 'is-invalid'">
                             <div class="invalid-feedback" th:errors="*{correo}"></div>
-                        </div>
-
-                        <div class="col-md-3">
-                            <label for="estado" class="form-label fw-semibold">Estado</label>
-                            <select th:field="*{estado}" id="estado" class="form-select">
-                                <option value="1">Activo</option>
-                                <option value="0">Inactivo</option>
-                            </select>
                         </div>
                     </div>
                 </div>
