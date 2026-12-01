@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -34,6 +35,11 @@ public class DashboardController {
                 .filter(i -> "CRITICO".equals(i.getEstadoStock()) || "AGOTADO".equals(i.getEstadoStock()))
                 .toList();
 
+        List<InventarioItemDto> productosCriticosTop = stockCriticoList.stream()
+                .sorted(Comparator.comparingInt(i -> i.getStockVendible() != null ? i.getStockVendible() : 0))
+                .limit(6)
+                .toList();
+
         BigDecimal ventasHoy = ventaService.obtenerVentasHoy();
 
         YearMonth mesActual = YearMonth.from(FechaBotica.hoy());
@@ -50,7 +56,7 @@ public class DashboardController {
         model.addAttribute("totalProductos", inventario.size());
         model.addAttribute("totalStockCritico", stockCriticoList.size());
         model.addAttribute("comprasMes", comprasMes);
-        model.addAttribute("productosCriticos", stockCriticoList);
+        model.addAttribute("productosCriticos", productosCriticosTop);
 
         // Inyectar datos de gráficos directamente al modelo HTML
         model.addAttribute("graficoSemanaLabels", graficoSemana.get("labels"));

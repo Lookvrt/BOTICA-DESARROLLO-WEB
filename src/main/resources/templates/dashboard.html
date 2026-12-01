@@ -194,7 +194,8 @@
                             </div>
                             <h6 class="fw-bold mb-0 text-dark">Stock Crítico</h6>
                         </div>
-                        <a th:href="@{/alertas}" class="btn btn-sm btn-link text-decoration-none text-danger fw-semibold p-0">Ver todo</a>
+                        <a th:href="@{/alertas}" class="btn btn-sm btn-link text-decoration-none text-danger fw-semibold p-0"
+                           th:text="${totalStockCritico > 6 ? 'Ver todo (' + totalStockCritico + ')' : 'Ver todo'}">Ver todo</a>
                     </div>
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0 text-center">
@@ -207,7 +208,8 @@
                             </thead>
                             <tbody>
                             <tr th:each="item : ${productosCriticos}">
-                                <td class="text-start fw-semibold text-dark" th:text="${item.producto.nombre}">Producto</td>
+                                <td class="text-start fw-semibold text-dark text-truncate" style="max-width: 190px;"
+                                    th:title="${item.producto.nombre}" th:text="${item.producto.nombre}">Producto</td>
                                 <td class="text-danger fw-bold" th:text="${item.stockVendible}">0</td>
                                 <td class="text-muted" th:text="${item.producto.stockMinimo}">0</td>
                             </tr>
