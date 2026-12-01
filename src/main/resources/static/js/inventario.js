@@ -178,7 +178,7 @@ function volverAModalLotes() {
 // Modal Eliminar Producto
 function confirmarEliminar(idProducto, nombreProducto) {
     document.getElementById('eliminarProductoNombre').innerText = nombreProducto;
-    document.getElementById('formEliminar').action = '/inventario/eliminar/' + idProducto;
+    document.getElementById('eliminarIdProducto').value = idProducto;
     const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEliminarProducto'));
     modal.show();
 }

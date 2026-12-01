@@ -552,8 +552,9 @@
 <div class="modal fade" id="modalEliminarProducto" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">
-            <form id="formEliminar" method="post">
+            <form id="formEliminar" th:action="@{/inventario/eliminar}" method="post">
                 <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <input type="hidden" id="eliminarIdProducto" name="idProducto"/>
 
                 <div class="modal-body text-center p-4">
                     <div class="text-danger mb-3">
