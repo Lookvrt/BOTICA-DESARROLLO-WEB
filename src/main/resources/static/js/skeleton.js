@@ -1342,6 +1342,56 @@
         return 'Procesando...';
     }
 
+    // Texto del botón según la acción del formulario POST dentro de los módulos
+    function resolveModuleFormLoadingText(actionPath) {
+        const p = (actionPath || '').toLowerCase();
+        if (p.includes('/eliminar')) return 'Eliminando...';
+        if (p.includes('/anular')) return 'Anulando...';
+        if (p.includes('/baja')) return 'Dando de baja...';
+        if (p.includes('/desbloquear')) return 'Desbloqueando...';
+        return 'Guardando...';
+    }
+
+    // Evita que 'beforeunload' pinte el skeleton en navegaciones iniciadas por la propia página
+    let skipNextBeforeUnload = false;
+    let skipTimer = null;
+
+    function markSkipBeforeUnload() {
+        skipNextBeforeUnload = true;
+        if (skipTimer) clearTimeout(skipTimer);
+        skipTimer = setTimeout(function () {
+            skipNextBeforeUnload = false;
+        }, 4000);
+    }
+
+    // Regla de carga: el skeleton de pantalla completa es solo para recargar la página o cambiar
+    // de módulo. Cualquier navegación dentro del mismo módulo usa únicamente la barra superior.
+    function isSameModule(targetPath) {
+        return resolveRouteKey(targetPath) === resolveRouteKey(window.location.pathname);
+    }
+
+    function startTopbarOnlyNavigation() {
+        markSkipBeforeUnload();
+        showTopbar();
+    }
+
+    // Envía un formulario GET (p. ej. el botón de orden); requestSubmit() dispara el evento 'submit'
+    function submitWithTopbar(form) {
+        if (!form) return;
+        if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+        } else {
+            startTopbarOnlyNavigation();
+            form.submit();
+        }
+    }
+
+    // Recarga programática de la página actual mostrando solo la barra superior
+    function reloadWithTopbar() {
+        startTopbarOnlyNavigation();
+        window.location.reload();
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         const hasSidebar = !!document.querySelector('.sidebar-desktop');
         const hasMain = !!document.querySelector('main');
@@ -1423,18 +1473,6 @@
 
         if (!hasMain) return;
 
-        let skipNextBeforeUnload = false;
-        let skipTimer = null;
-
-        function markSkipBeforeUnload() {
-            skipNextBeforeUnload = true;
-            if (skipTimer) clearTimeout(skipTimer);
-            skipTimer = setTimeout(function () {
-                skipNextBeforeUnload = false;
-            }, 4000);
-        }
-
-
         function isSkeletonVisible() {
             return pendingSkeletonTimer !== null ||
                 document.body.classList.contains('is-navigating-skeleton');
@@ -1462,10 +1500,8 @@
             }
             const url = shouldInterceptLink(link, event);
             if (!url) return;
-            if (link.hasAttribute('data-no-skeleton') || isEditPath(url.pathname)) {
-                markSkipBeforeUnload();
-                const bar = ensureTopbar();
-                if (bar) bar.classList.add('active');
+            if (link.hasAttribute('data-no-skeleton') || isEditPath(url.pathname) || isSameModule(url.pathname)) {
+                startTopbarOnlyNavigation();
                 return;
             }
             showPageSkeleton(url.pathname);
@@ -1497,13 +1533,20 @@
 
                 const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
                 if (submitBtn && !submitBtn.disabled) {
+                    const label = resolveModuleFormLoadingText(actionPath);
                     submitBtn.disabled = true;
-                    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Guardando...';
+                    submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>${label}`;
                 }
                 return;
             }
 
             if (method !== 'get') return;
+
+            // Búsquedas, filtros y orden dentro del mismo módulo: solo barra superior
+            if (isSameModule(actionPath)) {
+                startTopbarOnlyNavigation();
+                return;
+            }
 
             showPageSkeleton(actionPath);
         });
@@ -1538,6 +1581,8 @@
         showPageSkeleton: showPageSkeleton,
         hidePageSkeleton: hidePageSkeleton,
         showTopbar: showTopbar,
-        hideTopbar: hideTopbar
+        hideTopbar: hideTopbar,
+        submitWithTopbar: submitWithTopbar,
+        reloadWithTopbar: reloadWithTopbar
     };
 })();

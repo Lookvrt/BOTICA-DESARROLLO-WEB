@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const form = document.getElementById("formBuscarUsuarios");
             if (ordenInput && form) {
                 ordenInput.value = (ordenInput.value === "asc") ? "desc" : "asc";
-                form.submit();
+                if (window.BoticaSkeleton) { window.BoticaSkeleton.submitWithTopbar(form); } else { form.submit(); }
             }
         });
     }

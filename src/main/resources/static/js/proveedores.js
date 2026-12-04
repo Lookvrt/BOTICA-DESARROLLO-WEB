@@ -29,7 +29,8 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('btnToggleOrden').addEventListener('click', function () {
         const ordenInput = document.getElementById('ordenInput');
         ordenInput.value = ordenInput.value === 'asc' ? 'desc' : 'asc';
-        document.getElementById('formBuscarProveedores').submit();
+        const form = document.getElementById('formBuscarProveedores');
+        if (window.BoticaSkeleton) { window.BoticaSkeleton.submitWithTopbar(form); } else { form.submit(); }
     });
 
     // ── Validación del RUC (SUNAT) mientras se escribe ──

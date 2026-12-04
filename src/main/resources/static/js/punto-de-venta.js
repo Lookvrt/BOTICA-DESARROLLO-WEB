@@ -444,7 +444,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (modalComprobanteEl) {
         modalComprobanteEl.addEventListener("hidden.bs.modal", function () {
             if (ventaRegistradaConExito) {
-                window.location.reload();
+                if (window.BoticaSkeleton) { window.BoticaSkeleton.reloadWithTopbar(); } else { window.location.reload(); }
             }
         });
     }
