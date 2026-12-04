@@ -19,7 +19,7 @@
         <ul class="nav nav-pills flex-column mb-auto overflow-y-auto">
             <!-- Dashboard (Exclusivo para ADMINISTRADOR) -->
             <li class="nav-item mb-1" sec:authorize="hasRole('ADMINISTRADOR')">
-                <a th:href="@{/dashboard}"
+                <a th:href="@{/dashboard}" data-nav-tab="dashboard"
                    class="nav-link"
                    th:classappend="${activeTab == 'dashboard'} ? 'active bg-light text-primary fw-bold' : 'text-white'">
                     <i class="bi bi-speedometer2 me-2"></i> Dashboard
@@ -28,7 +28,7 @@
 
             <!-- Punto de Venta (Administrador y Vendedor) -->
             <li class="nav-item mb-1" sec:authorize="hasAnyRole('ADMINISTRADOR', 'VENDEDOR')">
-                <a th:href="@{/punto-de-venta}"
+                <a th:href="@{/punto-de-venta}" data-nav-tab="venta"
                    class="nav-link"
                    th:classappend="${activeTab == 'venta'} ? 'active bg-light text-primary fw-bold' : 'text-white'">
                     <i class="bi bi-cart-check me-2"></i> Punto de Venta
@@ -37,7 +37,7 @@
 
             <!-- Ventas (Administrador y Vendedor) -->
             <li class="nav-item mb-1" sec:authorize="hasAnyRole('ADMINISTRADOR', 'VENDEDOR')">
-                <a th:href="@{/ventas}"
+                <a th:href="@{/ventas}" data-nav-tab="ventas"
                    class="nav-link"
                    th:classappend="${activeTab == 'ventas'} ? 'active bg-light text-primary fw-bold' : 'text-white'">
                     <i class="bi bi-receipt me-2"></i> Ventas
@@ -46,7 +46,7 @@
 
             <!-- Clientes (Administrador y Vendedor) -->
             <li class="nav-item mb-1" sec:authorize="hasAnyRole('ADMINISTRADOR', 'VENDEDOR')">
-                <a th:href="@{/clientes}"
+                <a th:href="@{/clientes}" data-nav-tab="clientes"
                    class="nav-link"
                    th:classappend="${activeTab == 'clientes'} ? 'active bg-light text-primary fw-bold' : 'text-white'">
                     <i class="bi bi-buildings me-2"></i> Clientes
@@ -55,7 +55,7 @@
 
             <!-- Compras (Administrador y Almacenero) -->
             <li class="nav-item mb-1" sec:authorize="hasAnyRole('ADMINISTRADOR', 'ALMACENERO')">
-                <a th:href="@{/compras}"
+                <a th:href="@{/compras}" data-nav-tab="compras"
                    class="nav-link"
                    th:classappend="${activeTab == 'compras'} ? 'active bg-light text-primary fw-bold' : 'text-white'">
                     <i class="bi bi-bag me-2"></i> Compras
@@ -64,7 +64,7 @@
 
             <!-- Inventario (Administrador y Almacenero) -->
             <li class="nav-item mb-1" sec:authorize="hasAnyRole('ADMINISTRADOR', 'ALMACENERO')">
-                <a th:href="@{/inventario}"
+                <a th:href="@{/inventario}" data-nav-tab="inventario"
                    class="nav-link"
                    th:classappend="${activeTab == 'inventario'} ? 'active bg-light text-primary fw-bold' : 'text-white'">
                     <i class="bi bi-box-seam me-2"></i> Inventario
@@ -73,7 +73,7 @@
 
             <!-- Proveedores (Administrador y Almacenero) -->
             <li class="nav-item mb-1" sec:authorize="hasAnyRole('ADMINISTRADOR', 'ALMACENERO')">
-                <a th:href="@{/proveedores}"
+                <a th:href="@{/proveedores}" data-nav-tab="proveedores"
                    class="nav-link"
                    th:classappend="${activeTab == 'proveedores'} ? 'active bg-light text-primary fw-bold' : 'text-white'">
                     <i class="bi bi-truck me-2"></i> Proveedores
@@ -82,7 +82,7 @@
 
             <!-- Usuarios (Solo Administrador) -->
             <li class="nav-item mb-1" sec:authorize="hasRole('ADMINISTRADOR')">
-                <a th:href="@{/usuarios}"
+                <a th:href="@{/usuarios}" data-nav-tab="usuarios"
                    class="nav-link"
                    th:classappend="${activeTab == 'usuarios'} ? 'active bg-light text-primary fw-bold' : 'text-white'">
                     <i class="bi bi-people me-2"></i> Usuarios
@@ -91,7 +91,7 @@
 
             <!-- Reporte (Solo Administrador) -->
             <li class="nav-item mb-1" sec:authorize="hasRole('ADMINISTRADOR')">
-                <a th:href="@{/reporte}"
+                <a th:href="@{/reporte}" data-nav-tab="reporte"
                    class="nav-link"
                    th:classappend="${activeTab == 'reporte'} ? 'active bg-light text-primary fw-bold' : 'text-white'">
                     <i class="bi bi-file-earmark-bar-graph me-2"></i> Reporte
@@ -100,7 +100,7 @@
 
             <!-- Alertas (Administrador y Almacenero) -->
             <li class="nav-item mb-1" sec:authorize="hasAnyRole('ADMINISTRADOR', 'ALMACENERO')">
-                <a th:href="@{/alertas}"
+                <a th:href="@{/alertas}" data-nav-tab="alertas"
                    class="nav-link"
                    th:classappend="${activeTab == 'alertas'} ? 'active bg-light text-primary fw-bold' : 'text-white'">
                     <i class="bi bi-bell me-2"></i> Alertas
@@ -166,44 +166,44 @@
     <!-- 2. BARRA INFERIOR MÓVIL (< 992px) -->
     <nav class="mobile-bottom-nav d-flex d-lg-none fixed-bottom px-2" aria-label="Navegación móvil">
 
-        <a th:href="@{/dashboard}" sec:authorize="hasRole('ADMINISTRADOR')"
+        <a th:href="@{/dashboard}" sec:authorize="hasRole('ADMINISTRADOR')" data-nav-tab="dashboard"
            class="mobile-nav-item" th:classappend="${activeTab == 'dashboard'} ? 'active'">
             <i class="bi bi-speedometer2"></i>
             <span>Inicio</span>
         </a>
 
-        <a th:href="@{/punto-de-venta}" sec:authorize="hasAnyRole('ADMINISTRADOR', 'VENDEDOR')"
+        <a th:href="@{/punto-de-venta}" sec:authorize="hasAnyRole('ADMINISTRADOR', 'VENDEDOR')" data-nav-tab="venta"
            class="mobile-nav-item" th:classappend="${activeTab == 'venta'} ? 'active'">
             <i class="bi bi-cart-check"></i>
             <span>Caja POS</span>
         </a>
 
-        <a th:href="@{/ventas}" sec:authorize="hasRole('VENDEDOR')"
+        <a th:href="@{/ventas}" sec:authorize="hasRole('VENDEDOR')" data-nav-tab="ventas"
            class="mobile-nav-item" th:classappend="${activeTab == 'ventas'} ? 'active'">
             <i class="bi bi-receipt"></i>
             <span>Ventas</span>
         </a>
 
-        <a th:href="@{/clientes}" sec:authorize="hasRole('VENDEDOR')"
+        <a th:href="@{/clientes}" sec:authorize="hasRole('VENDEDOR')" data-nav-tab="clientes"
            class="mobile-nav-item" th:classappend="${activeTab == 'clientes'} ? 'active'">
             <i class="bi bi-buildings"></i>
             <span>Clientes</span>
         </a>
 
-        <a th:href="@{/inventario}" sec:authorize="hasAnyRole('ADMINISTRADOR', 'ALMACENERO')"
+        <a th:href="@{/inventario}" sec:authorize="hasAnyRole('ADMINISTRADOR', 'ALMACENERO')" data-nav-tab="inventario"
            class="mobile-nav-item" th:classappend="${activeTab == 'inventario'} ? 'active'">
             <i class="bi bi-box-seam"></i>
             <span>Inventario</span>
         </a>
 
-        <a th:href="@{/alertas}" sec:authorize="hasAnyRole('ADMINISTRADOR', 'ALMACENERO')"
+        <a th:href="@{/alertas}" sec:authorize="hasAnyRole('ADMINISTRADOR', 'ALMACENERO')" data-nav-tab="alertas"
            class="mobile-nav-item" th:classappend="${activeTab == 'alertas'} ? 'active'">
             <i class="bi bi-bell"></i>
             <span>Alertas</span>
         </a>
 
         <!-- Botón "Más": activo si está en un módulo secundario -->
-        <button type="button" class="mobile-nav-item"
+        <button type="button" class="mobile-nav-item" data-nav-tab="more"
                 th:classappend="${#lists.contains({'ventas','clientes','compras','proveedores','reporte','usuarios'}, activeTab)} ? 'active'"
                 data-bs-toggle="offcanvas" data-bs-target="#mobileMenuSheet" aria-controls="mobileMenuSheet">
             <i class="bi bi-grid-fill"></i>
@@ -237,61 +237,61 @@
         <div class="offcanvas-body overflow-y-auto py-3">
             <div class="row g-2">
                 <div class="col-4" sec:authorize="hasRole('ADMINISTRADOR')">
-                    <a th:href="@{/dashboard}" class="sheet-grid-link" th:classappend="${activeTab == 'dashboard'} ? 'active'">
+                    <a th:href="@{/dashboard}" data-nav-tab="dashboard" class="sheet-grid-link" th:classappend="${activeTab == 'dashboard'} ? 'active'">
                         <i class="bi bi-speedometer2 fs-4 text-primary"></i>
                         <span>Dashboard</span>
                     </a>
                 </div>
                 <div class="col-4" sec:authorize="hasAnyRole('ADMINISTRADOR', 'VENDEDOR')">
-                    <a th:href="@{/punto-de-venta}" class="sheet-grid-link" th:classappend="${activeTab == 'venta'} ? 'active'">
+                    <a th:href="@{/punto-de-venta}" data-nav-tab="venta" class="sheet-grid-link" th:classappend="${activeTab == 'venta'} ? 'active'">
                         <i class="bi bi-cart-check fs-4 text-info"></i>
                         <span>Punto Venta</span>
                     </a>
                 </div>
                 <div class="col-4" sec:authorize="hasAnyRole('ADMINISTRADOR', 'VENDEDOR')">
-                    <a th:href="@{/ventas}" class="sheet-grid-link" th:classappend="${activeTab == 'ventas'} ? 'active'">
+                    <a th:href="@{/ventas}" data-nav-tab="ventas" class="sheet-grid-link" th:classappend="${activeTab == 'ventas'} ? 'active'">
                         <i class="bi bi-receipt fs-4 text-primary"></i>
                         <span>Ventas</span>
                     </a>
                 </div>
                 <div class="col-4" sec:authorize="hasAnyRole('ADMINISTRADOR', 'VENDEDOR')">
-                    <a th:href="@{/clientes}" class="sheet-grid-link" th:classappend="${activeTab == 'clientes'} ? 'active'">
+                    <a th:href="@{/clientes}" data-nav-tab="clientes" class="sheet-grid-link" th:classappend="${activeTab == 'clientes'} ? 'active'">
                         <i class="bi bi-buildings fs-4 text-secondary"></i>
                         <span>Clientes</span>
                     </a>
                 </div>
                 <div class="col-4" sec:authorize="hasAnyRole('ADMINISTRADOR', 'ALMACENERO')">
-                    <a th:href="@{/inventario}" class="sheet-grid-link" th:classappend="${activeTab == 'inventario'} ? 'active'">
+                    <a th:href="@{/inventario}" data-nav-tab="inventario" class="sheet-grid-link" th:classappend="${activeTab == 'inventario'} ? 'active'">
                         <i class="bi bi-box-seam fs-4 text-warning"></i>
                         <span>Inventario</span>
                     </a>
                 </div>
                 <div class="col-4" sec:authorize="hasAnyRole('ADMINISTRADOR', 'ALMACENERO')">
-                    <a th:href="@{/compras}" class="sheet-grid-link" th:classappend="${activeTab == 'compras'} ? 'active'">
+                    <a th:href="@{/compras}" data-nav-tab="compras" class="sheet-grid-link" th:classappend="${activeTab == 'compras'} ? 'active'">
                         <i class="bi bi-bag fs-4 text-primary"></i>
                         <span>Compras</span>
                     </a>
                 </div>
                 <div class="col-4" sec:authorize="hasAnyRole('ADMINISTRADOR', 'ALMACENERO')">
-                    <a th:href="@{/proveedores}" class="sheet-grid-link" th:classappend="${activeTab == 'proveedores'} ? 'active'">
+                    <a th:href="@{/proveedores}" data-nav-tab="proveedores" class="sheet-grid-link" th:classappend="${activeTab == 'proveedores'} ? 'active'">
                         <i class="bi bi-truck fs-4 text-secondary"></i>
                         <span>Proveedores</span>
                     </a>
                 </div>
                 <div class="col-4" sec:authorize="hasAnyRole('ADMINISTRADOR', 'ALMACENERO')">
-                    <a th:href="@{/alertas}" class="sheet-grid-link" th:classappend="${activeTab == 'alertas'} ? 'active'">
+                    <a th:href="@{/alertas}" data-nav-tab="alertas" class="sheet-grid-link" th:classappend="${activeTab == 'alertas'} ? 'active'">
                         <i class="bi bi-bell fs-4 text-danger"></i>
                         <span>Alertas</span>
                     </a>
                 </div>
                 <div class="col-4" sec:authorize="hasRole('ADMINISTRADOR')">
-                    <a th:href="@{/reporte}" class="sheet-grid-link" th:classappend="${activeTab == 'reporte'} ? 'active'">
+                    <a th:href="@{/reporte}" data-nav-tab="reporte" class="sheet-grid-link" th:classappend="${activeTab == 'reporte'} ? 'active'">
                         <i class="bi bi-file-earmark-bar-graph fs-4 text-success"></i>
                         <span>Reporte</span>
                     </a>
                 </div>
                 <div class="col-4" sec:authorize="hasRole('ADMINISTRADOR')">
-                    <a th:href="@{/usuarios}" class="sheet-grid-link" th:classappend="${activeTab == 'usuarios'} ? 'active'">
+                    <a th:href="@{/usuarios}" data-nav-tab="usuarios" class="sheet-grid-link" th:classappend="${activeTab == 'usuarios'} ? 'active'">
                         <i class="bi bi-people fs-4 text-dark"></i>
                         <span>Usuarios</span>
                     </a>

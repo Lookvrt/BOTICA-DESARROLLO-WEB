@@ -77,7 +77,11 @@
                             <button type="button" class="btn btn-outline-success" data-period="mes">Mes</button>
                         </div>
                     </div>
-                    <div class="w-100" style="min-height: 280px;">
+                    <div class="w-100 position-relative" style="min-height: 280px;">
+                        <div id="ventasChartLoading" class="position-absolute top-50 start-50 translate-middle d-flex align-items-center gap-2 text-muted small" style="z-index: 5;">
+                            <span class="spinner-border spinner-border-sm text-success" role="status" aria-hidden="true"></span>
+                            <span>Cargando datos...</span>
+                        </div>
                         <canvas id="ventasChart"></canvas>
                     </div>
                 </div>

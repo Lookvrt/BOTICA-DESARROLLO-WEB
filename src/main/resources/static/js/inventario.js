@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.btn-editar-prod').forEach(function (btn) {
         btn.addEventListener('click', function () {
             const id = this.getAttribute('data-id');
-            abrirModalEditar(id);
+            abrirModalEditar(id, this);
         });
     });
 
@@ -28,10 +28,36 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 
-// Modal Editar Producto
-function abrirModalEditar(idProducto) {
+// Indicadores de carga: mismo patrón visual que el gráfico de reportes (spinner + "Cargando datos..." / aviso de error)
+function cargandoHtml(texto) {
+    return '<span class="spinner-border spinner-border-sm text-success" role="status" aria-hidden="true"></span>' +
+           '<span>' + (texto || 'Cargando datos...') + '</span>';
+}
+
+function errorHtml(texto) {
+    return '<i class="bi bi-exclamation-triangle text-warning"></i><span>' + texto + '</span>';
+}
+
+function filaEstadoLotes(contenidoHtml) {
+    return '<tr><td colspan="7" class="py-4">' +
+           '<div class="d-flex align-items-center justify-content-center gap-2 text-muted small">' +
+           contenidoHtml + '</div></td></tr>';
+}
+
+// Modal Editar Producto: barra superior de carga (igual que Editar en las demás secciones) y botón bloqueado mientras llegan los datos
+function abrirModalEditar(idProducto, btn) {
+    if (btn && btn.dataset.loading === 'true') return;
+    if (btn) {
+        btn.dataset.loading = 'true';
+        btn.disabled = true;
+    }
+    if (window.BoticaSkeleton) window.BoticaSkeleton.showTopbar();
+
     fetch('/inventario/api/producto/' + idProducto)
-        .then(res => res.json())
+        .then(res => {
+            if (!res.ok) throw new Error('Error en la respuesta de la API');
+            return res.json();
+        })
         .then(p => {
             document.getElementById('editIdProducto').value = p.idProducto;
             document.getElementById('editNombre').value = p.nombre || '';
@@ -50,6 +76,13 @@ function abrirModalEditar(idProducto) {
         .catch(err => {
             console.error("Error al cargar producto:", err);
             alert("No se pudieron cargar los datos del producto.");
+        })
+        .finally(() => {
+            if (window.BoticaSkeleton) window.BoticaSkeleton.hideTopbar();
+            if (btn) {
+                delete btn.dataset.loading;
+                btn.disabled = false;
+            }
         });
 }
 
@@ -57,26 +90,36 @@ function abrirModalEditar(idProducto) {
 // Los lotes agotados (stock 0) se ocultan por defecto: ya no cuentan en ninguna parte y solo estorban.
 // Un lote vencido CON stock sí se muestra, con el botón "Dar de baja".
 let lotesDelModal = [];
+let lotesRequestId = 0;
 
 function abrirModalLotes(idProducto, nombreProducto) {
     document.getElementById('verLotesProductoNombre').innerText = nombreProducto;
     document.getElementById('chkMostrarAgotados').checked = false;
     document.getElementById('lotesOcultosInfo').textContent = '';
     const tbody = document.getElementById('tablaLotesBody');
-    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-muted"><i class="bi bi-hourglass-split me-1"></i> Cargando lotes...</td></tr>';
+    lotesDelModal = [];
+    tbody.innerHTML = filaEstadoLotes(cargandoHtml());
 
     const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalVerLotes'));
     modal.show();
 
+    // Si se abre otro producto antes de que responda este, se ignora la respuesta anterior
+    const requestId = ++lotesRequestId;
+
     fetch('/inventario/api/producto/' + idProducto + '/lotes')
-        .then(res => res.json())
+        .then(res => {
+            if (!res.ok) throw new Error('Error en la respuesta de la API');
+            return res.json();
+        })
         .then(lotes => {
+            if (requestId !== lotesRequestId) return;
             lotesDelModal = lotes || [];
             renderLotes();
         })
         .catch(err => {
             console.error("Error al cargar lotes:", err);
-            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-danger">Error al cargar lotes.</td></tr>';
+            if (requestId !== lotesRequestId) return;
+            tbody.innerHTML = filaEstadoLotes(errorHtml('No se pudieron cargar los lotes. Intenta nuevamente.'));
         });
 }
 

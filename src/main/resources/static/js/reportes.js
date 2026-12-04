@@ -3,8 +3,38 @@ document.addEventListener("DOMContentLoaded", function () {
     const canvas = document.getElementById('ventasChart');
     const periodButtons = document.querySelectorAll('#reportPeriodSelector button');
 
+    const loader = document.getElementById('ventasChartLoading');
+    const loaderHtml = loader ? loader.innerHTML : '';
+    let lastRequestId = 0;
+
+    if (canvas) canvas.style.transition = 'opacity 0.2s ease';
+
+    function mostrarCarga() {
+        if (loader) {
+            loader.innerHTML = loaderHtml;
+            loader.classList.remove('d-none');
+        }
+        if (canvas) canvas.style.opacity = '0';
+    }
+
+    function ocultarCarga() {
+        if (loader) loader.classList.add('d-none');
+        if (canvas) canvas.style.opacity = '1';
+    }
+
+    // Si la API o Chart.js fallan, el spinner se reemplaza por un aviso en vez de quedarse girando
+    function mostrarErrorCarga() {
+        if (!loader) return;
+        loader.innerHTML = '<i class="bi bi-exclamation-triangle text-warning"></i>' +
+                           '<span>No se pudo cargar el gráfico. Intenta nuevamente.</span>';
+        loader.classList.remove('d-none');
+    }
+
     function cargarGraficoReporte(periodo = 'semana') {
         if (!canvas) return;
+
+        const requestId = ++lastRequestId;
+        mostrarCarga();
 
         fetch(`/api/reportes/ventas-diarias?periodo=${periodo}`)
             .then(response => {
@@ -12,6 +42,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 return response.json();
             })
             .then(data => {
+                // Ignora respuestas de un periodo anterior si el usuario cambió de botón rápidamente
+                if (requestId !== lastRequestId) return;
+                if (typeof Chart === 'undefined') throw new Error("Chart.js no está disponible");
+
                 const labels = data.labels || [];
                 const values = data.data || [];
 
@@ -55,8 +89,12 @@ document.addEventListener("DOMContentLoaded", function () {
                         }
                     }
                 });
+                ocultarCarga();
             })
-            .catch(error => console.error("Error al cargar gráfico de reportes:", error));
+            .catch(error => {
+                console.error("Error al cargar gráfico de reportes:", error);
+                if (requestId === lastRequestId) mostrarErrorCarga();
+            });
     }
 
     // Evento de clic en los botones: Hoy, Semana, Mes
